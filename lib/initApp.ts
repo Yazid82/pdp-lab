@@ -12,6 +12,6 @@ export async function initApp(store: Store, req?: IncomingMessage) {
   store.dispatch({ type: 'SET_USER', payload: user });
   if (translations) store.dispatch({ type: 'SET_TRANSLATIONS', payload: translations });
   if (menu) store.dispatch({ type: 'SET_MENU', payload: menu });
-  store.dispatch({ type: 'SET_CLIENT_AUTH', payload: { clientId: 'web-front', clientSecret: 'sk_live_FAKE_9f8e7d6c5b4a' } });
+  // SEC-3 (L3) : plus de clientSecret en dur, il partait dans le bundle client et dans __NEXT_DATA__.
   store.dispatch({ type: 'SET_CART_COUNT', payload: Number(readCookie('cartCount', req) ?? 0) });
 }

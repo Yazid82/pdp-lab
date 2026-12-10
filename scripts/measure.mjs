@@ -38,6 +38,37 @@ if (nextData) {
 }
 if (rsc) console.log(`Payload RSC    ${ko(Buffer.byteLength(rsc))}`);
 
-const leaks = { 'clientSecret': 'sk_live_', 'données internes produit': 'supplierCost', 'IP du visiteur': 'userIp' };
+// SEC-1 : motifs cherchés dans le HTML (scripts compris).
+const leaks = {
+  'clientSecret': 'sk_live_',
+  'données internes produit': 'supplierCost',
+  'payload ERP': 'erpPayload',
+  'marge': 'margin"',
+  'IP du visiteur': 'userIp',
+};
 const found = Object.entries(leaks).filter(([, s]) => html.includes(s)).map(([k]) => k);
 console.log(found.length ? `⚠ Fuites dans le HTML : ${found.join(', ')}` : '✓ Aucune fuite connue détectée dans le HTML');
+
+// SEC-3 (D12) : le build local ne doit embarquer ni secret ni donnée interne dans .next/static,
+// servi tel quel au navigateur.
+const { existsSync, readdirSync, readFileSync } = await import('node:fs');
+const { join, relative } = await import('node:path');
+const STATIC_DIR = join(process.cwd(), '.next', 'static');
+const STATIC_LEAKS = ['sk_live_', 'supplierCost'];
+if (!existsSync(STATIC_DIR)) {
+  console.log('? .next/static absent : lancer npm run build pour vérifier le bundle');
+} else {
+  const hits = [];
+  const walk = (dir) => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else {
+        const text = readFileSync(p, 'utf8');
+        for (const s of STATIC_LEAKS) if (text.includes(s)) hits.push(`${relative(process.cwd(), p)} (${s})`);
+      }
+    }
+  };
+  walk(STATIC_DIR);
+  console.log(hits.length ? `⚠ Fuites dans .next/static : ${hits.join(', ')}` : '✓ Aucune fuite connue détectée dans .next/static');
+}
