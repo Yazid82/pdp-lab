@@ -35,3 +35,8 @@ Cible : App Router, Server Components par défaut, features/product/{domain,serv
 ## Domaine et i18n serveur (depuis L4)
 - `features/product/domain/` : logique pure, sans React ni Next (ARCH-2), testée à côté (ARCH-8). `types.ts` (types publics `ProductView`, `PriceView`, `Media`, `RecommendationView`, sans `internal`), `price.ts` (`formatAmount`, `displayPrice`), `stock.ts` (`stockLabel`), `sellable.ts` (`isSellable`, D9). Les libellés sont passés en paramètre : le domaine ne lit pas les traductions.
 - `shared/i18n/server.ts` (`server-only`) : `getT()` lit `backend.translations()`, mis en cache par requête avec `cache` de React. `makeT` lève une erreur sur une clé manquante hors production et renvoie la clé en production (ARCH-7).
+
+## Accès serveur (depuis L5)
+- `features/product/server/` (`import 'server-only'` en tête, ARCH-4) : `params.ts` (schéma zod `{slug, code}`, `parseProductParams` renvoie null pour un code hors schéma, STAT-4), `product.ts` (`getProduct` mis en cache par requête, `getMedias`, `getPrice`, `getRecommendations`). Accès direct à `lib/backend` (D4), DTO construits champ par champ : ni `internal`, ni `basePrice`, ni `sku`.
+- `shared/session/server.ts` (nouvelle forme `shared/<domaine>/server.ts`, `server-only`) : `getCustomer()` lit `customerId` via `cookies()`, le valide (zod) et renvoie `{id, name}`, jamais `account` (SEC-4).
+- ARCH-3 vérifié en L5 : un composant `'use client'` qui importe `shared/session/server.ts` fait échouer `npm run build` (« You're importing a component that needs "server-only" »). La sonde a été retirée.
