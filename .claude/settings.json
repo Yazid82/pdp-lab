@@ -1,14 +1,25 @@
 {
   "permissions": {
     "allow": [
-      "Bash(npm run measure:*)",
+      "Bash(npm run lint)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run build)",
       "Bash(npm run check)",
+      "Bash(npm test:*)",
+      "Bash(npm run test:*)",
+      "Bash(npm run e2e:*)",
+      "Bash(npm run measure:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx playwright test:*)",
       "Bash(git status)",
       "Bash(git diff:*)",
-      "Bash(git log:*)"
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git tag:*)"
     ],
     "ask": [
-      "Bash(git push:*)",
       "Bash(npm install:*)",
       "Bash(npx:*)"
     ],
@@ -18,7 +29,15 @@
       "Bash(curl:*)",
       "Bash(wget:*)",
       "Bash(rm -rf:*)",
-      "Edit(./.claude/settings.json)",
+      "Bash(rm -fr:*)",
+      "Bash(git push:*)",
+      "Bash(git reset:*)",
+      "Bash(git rebase:*)",
+      "Bash(git checkout:*)",
+      "Edit(./.claude/**)",
+      "Edit(./e2e/**)",
+      "Edit(./docs/specs/**)",
+      "Edit(./playwright.config.ts)",
       "mcp__computer-use"
     ]
   }
