@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "measure": "node scripts/measure.mjs",
+    "serve:test": "next start -p 3100",
     "e2e": "playwright test --project=filets",
     "e2e:after": "playwright test --project=after-migration",
     "lint": "eslint .",
