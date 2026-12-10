@@ -1,9 +1,12 @@
 # PDP-LAB
-App Next (Pages Router) + TypeScript strict : site e-commerce avec des fiches produit et des listes produit.
+App Next (Pages Router) + TypeScript strict : site e-commerce avec des fiches produit (PDP).
 
 
 ## Commandes
-- npm run dev | build | measure | -- --cookie "customerId=C1"
+- npm run build : obligatoire après chaque lot (vérifie aussi server-only)
+- npm start : lancé par moi dans un autre terminal, ne le lance pas toi-même
+- npm run measure : mesure la PDP anonyme (serveur démarré requis)
+- npm run measure -- --cookie "customerId=C1" : mesure la PDP connectée
 
 ## Règles non négociables
 - Pas de any dans le nouveau code, pas de @ts-ignore. Pas de nouvelle dépendance sans accord.
@@ -18,7 +21,9 @@ App Next (Pages Router) + TypeScript strict : site e-commerce avec des fiches pr
 - Avancement : docs/progress.md (à mettre à jour en fin de session)
 
 ## Mission
-- migrer la PDP vers App Router, objectif : moins de 128 kB de données envoyées au client, mesurées par npm run measure
+- Migrer la PDP vers App Router, objectif : moins de 128 kB de données envoyées au client, mesurées par npm run measure.
+- Route temporaire : /fr/produit-next/[slug]/[code], jusqu'à la bascule.
+- Exercice et critères de réussite : README.md
 
 ## Fin de tâche
 Résume : fichiers modifiés, commandes lancées et leur résultat, ce qui n'est pas testé, doutes.
