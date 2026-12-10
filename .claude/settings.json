@@ -2,6 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(npm run lint)",
+      "Bash(npx next start -p 3100)",
+      "Bash(npm run serve:test)",
       "Bash(npm run typecheck)",
       "Bash(npm run build)",
       "Bash(npm run check)",
