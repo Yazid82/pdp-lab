@@ -31,3 +31,7 @@ Cible : App Router, Server Components par défaut, features/product/{domain,serv
   - `data-testid` : `price` (bloc prix) et `cart-count` (compteur panier), déjà présents ; `gallery-thumb` (chaque bouton vignette : un bouton sans nom accessible) dans `components/product/Gallery.tsx`, et `recommendations` (la liste des recommandations : une `section` sans nom accessible) dans `components/product/Recommendations.tsx`. Ces deux-là ont été ajoutés à l'étape 4.
 - Signaux d'attente : `page_view` dans `window.dataLayer` signale que la page est hydratée, `product_loaded` que le prix est prêt. Un échec d'ajout est simulé en coupant les requêtes POST.
 - Les filets ne se modifient jamais pendant la migration [CLAUDE.md].
+
+## Domaine et i18n serveur (depuis L4)
+- `features/product/domain/` : logique pure, sans React ni Next (ARCH-2), testée à côté (ARCH-8). `types.ts` (types publics `ProductView`, `PriceView`, `Media`, `RecommendationView`, sans `internal`), `price.ts` (`formatAmount`, `displayPrice`), `stock.ts` (`stockLabel`), `sellable.ts` (`isSellable`, D9). Les libellés sont passés en paramètre : le domaine ne lit pas les traductions.
+- `shared/i18n/server.ts` (`server-only`) : `getT()` lit `backend.translations()`, mis en cache par requête avec `cache` de React. `makeT` lève une erreur sur une clé manquante hors production et renvoie la clé en production (ARCH-7).
