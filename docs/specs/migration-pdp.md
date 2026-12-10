@@ -1,6 +1,6 @@
 # Spec — migration de la PDP vers App Router
 
-Statut : à valider · Source : `docs/cadrage.md` (constats 1-8, S1-S9, P1-P4, M1-M9) · Date : 2026-12-10
+Statut : validée · Source : `docs/cadrage.md` (constats 1-8, S1-S9, P1-P4, M1-M9) · Date : 2026-12-10
 
 Tags : [Code] fichier:ligne · [Mesure] · [Décision, date] · [Conv] `docs/conventions.md` · [Tech] · [Hypothèse] · [README]
 
