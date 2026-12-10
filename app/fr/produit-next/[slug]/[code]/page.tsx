@@ -1,18 +1,25 @@
 import 'server-only';
-import { cookies } from 'next/headers';
-import { isCustomer } from '@/shared/http/cacheControl';
+import { notFound, redirect } from 'next/navigation';
+import { connection } from 'next/server';
+import { parseProductParams } from '@/features/product/server/params';
+import { getProduct } from '@/features/product/server/product';
 
-// Page minimale de l'investigation D1 (L1) : elle lit cookies(), donc la route est dynamique.
-// Le Cache-Control est posé par middleware.ts. Le contenu réel arrive à partir de L6.
-// `import 'server-only'` vérifie H9 : l'alias interne de Next suffit, sans paquet à installer.
-export default async function ProductPage({ params }: { params: Promise<{ slug: string; code: string }> }) {
-  const { code } = await params;
-  const store = await cookies();
-  const connected = isCustomer(store.get('customerId')?.value);
+type Props = { params: Promise<{ slug: string; code: string }> };
+
+// Route temporaire de la PDP. Rendu dynamique à chaque requête ; le Cache-Control est posé par
+// middleware.ts (D1). Les statuts (404, redirection) sont décidés ici, avant tout Suspense (STAT-5).
+export default async function ProductPage({ params }: Props) {
+  await connection();
+  const parsed = parseProductParams(await params);
+  if (!parsed) notFound(); // STAT-4 : code hors schéma, aucun appel au backend
+
+  const product = await getProduct(parsed.code);
+  if (!product) notFound(); // STAT-2
+  if (parsed.slug !== product.slug) redirect(`/fr/produit-next/${product.slug}/${product.code}`); // STAT-3, D7, D10
+
   return (
-    <main>
-      <h1>PDP {code}</h1>
-      <p>{connected ? 'connecté' : 'anonyme'}</p>
+    <main className="container">
+      <h1>{product.name}</h1>
     </main>
   );
 }

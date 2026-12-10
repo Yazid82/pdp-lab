@@ -1,11 +1,36 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { cacheControlFor } from '@/shared/http/cacheControl';
+import { parseProductParams } from '@/features/product/server/params';
+import { getProduct } from '@/features/product/server/product';
 
-// Spec D1 : Cache-Control de la route temporaire selon la présence du cookie customerId.
-export function middleware(request: NextRequest) {
-  const response = NextResponse.next();
+const BASE = '/fr/produit-next';
+export const NOT_FOUND_PATH = `${BASE}/introuvable`;
+
+/** Vrai si le chemin est une PDP (`/fr/produit-next/<slug>/<code>`) dont le produit n'existe pas. */
+async function isUnknownProduct(pathname: string): Promise<boolean> {
+  const segments = pathname.slice(BASE.length).split('/').filter(Boolean);
+  if (segments.length !== 2) return false; // pas une PDP : Next répond lui-même
+  let slug: string;
+  let code: string;
+  try {
+    [slug, code] = segments.map(decodeURIComponent);
+  } catch {
+    return true; // encodage invalide
+  }
+  const params = parseProductParams({ slug, code });
+  if (!params) return true; // STAT-4 : hors schéma, aucun appel au backend
+  return (await getProduct(params.code)) === null; // STAT-2
+}
+
+// D1 : Cache-Control selon la présence du cookie customerId.
+// D13 : le 404 est décidé ici, avant le rendu, pour que le HTML contienne la page « introuvable »
+// (notFound() depuis la page renvoie un HTML vide en Next 15.5.29, voir docs/architecture.md).
+export async function middleware(request: NextRequest) {
+  const response = (await isUnknownProduct(request.nextUrl.pathname))
+    ? NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404 })
+    : NextResponse.next();
   response.headers.set('Cache-Control', cacheControlFor(request.cookies.get('customerId')?.value));
   return response;
 }
 
-export const config = { matcher: '/fr/produit-next/:path*' };
+export const config = { matcher: '/fr/produit-next/:path*', runtime: 'nodejs' };
