@@ -14,7 +14,7 @@ export default function Recommendations() {
   }, [code]);
   return (
     <section><h2>{t('product.recommendations')}</h2>
-      <ul className="recos">
+      <ul className="recos" data-testid="recommendations">
         {recos.map((p: any) => <li key={p.code}><Link href={`/fr/produit/${p.slug}/${p.code}`}>{p.name}</Link></li>)}
       </ul>
     </section>

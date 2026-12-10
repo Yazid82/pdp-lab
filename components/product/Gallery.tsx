@@ -10,7 +10,7 @@ export default function Gallery() {
       <img src={medias[i].url} alt={medias[i].alt} width={600} height={600} />
       <div className="thumbs">
         {medias.map((m: any, k: number) => (
-          <button key={k} onClick={() => setI(k)} className={k === i ? 'active' : ''}>
+          <button key={k} data-testid="gallery-thumb" onClick={() => setI(k)} className={k === i ? 'active' : ''}>
             <img src={m.url} alt="" width={80} height={80} loading="lazy" />
           </button>
         ))}

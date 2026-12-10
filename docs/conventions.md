@@ -30,6 +30,9 @@
 - Statuts (notFound, redirect) décidés avant le premier Suspense.
 
 ## Tests
+- Sélecteurs par rôle ou par libellé (getByRole, getByLabel) ; getByText pour du texte statique.
+- data-testid seulement s'il n'existe ni rôle ni libellé. Jamais par classe CSS.
+- On ne simule pas le domaine : on teste les vraies fonctions.
 - Unitaires à côté du fichier (Foo.test.ts) ; filets Playwright dans e2e/.
 - Les filets e2e ne se modifient jamais pendant la migration.
 

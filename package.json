@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "measure": "node scripts/measure.mjs"
+    "measure": "node scripts/measure.mjs",
+    "e2e": "playwright test --project=filets",
+    "e2e:after": "playwright test --project=after-migration"
   },
   "dependencies": {
     "next": "15.5.29",
@@ -16,6 +18,7 @@
     "redux": "5.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
