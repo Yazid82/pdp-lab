@@ -8,20 +8,27 @@
     "start": "next start",
     "measure": "node scripts/measure.mjs",
     "e2e": "playwright test --project=filets",
-    "e2e:after": "playwright test --project=after-migration"
+    "e2e:after": "playwright test --project=after-migration",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "check": "npm run lint && npm test && npm run build"
   },
   "dependencies": {
     "next": "15.5.29",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-redux": "9.3.1",
-    "redux": "5.0.1"
+    "redux": "5.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5"
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.29",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

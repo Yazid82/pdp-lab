@@ -10,9 +10,21 @@ Cible : App Router, Server Components par défaut, features/product/{domain,serv
 - `server-only` : l'alias interne de Next suffit, sans paquet à installer (H9 vérifiée en L1).
 - Limite : la réponse porte `Vary: rsc, next-router-*`, mais pas `Cookie`. Un CDN devant le site doit contourner son cache quand le cookie `customerId` est présent (configuration hors du dépôt).
 
+## Outillage qualité (depuis L2)
+- `npm run check` = `lint` + `test` + `build`. Les dépendances sont celles de D5 : zod, eslint 9, eslint-config-next 15.5.29 et vitest.
+- `eslint.config.mjs` (flat config, `next/core-web-vitals` + `next/typescript` via FlatCompat). Les frontières s'appliquent au code migré (`app/`, `features/`, `shared/`, `middleware.ts`) :
+  - ARCH-6 : `no-explicit-any` et `ban-ts-comment` en erreur ;
+  - SEC-5 : pas d'import de `lib/http`, et aucune expression `*.headers.host` (règle `no-restricted-syntax`, qui remplace le grep) ;
+  - ARCH-1 : `features/**/components/**` n'importe pas `server/` ;
+  - ARCH-2 : `features/**/domain/**` n'importe ni `server/`, ni `react*`, ni `next*`.
+  - Dans un bloc plat, une règle redéfinie remplace la précédente : chaque bloc répète donc l'interdiction de `lib/http`. Le motif `**/server` bloque aussi `next/server` et `react-dom/server` dans `components/` et `domain/`, et c'est voulu.
+  - L'ancien code (`pages/`, `components/`, `lib/`) n'a que des warnings (`any`, `<a>`) : on ne le corrige pas avant la bascule.
+- `vitest.config.ts` : tests unitaires `{app,features,shared}/**/*.test.ts(x)`, en environnement node, avec l'alias `@/`. `server-only` est remplacé par `vitest.server-only.ts`, un module vide (le paquet n'est pas installé, H9), pour que les fichiers serveur restent testables.
+
 ## Filets e2e (Playwright)
 - `playwright.config.ts` : projets `filets` (`e2e/`, sauf `after-migration/`) et `after-migration`. Scripts `npm run e2e` et `npm run e2e:after`.
-- Base testée : `PDP_BASE` (défaut `http://localhost:3000/fr/produit` ; nouvelle page : `…/fr/produit-next`). Le serveur est lancé à la main.
+- Serveur : `webServer` de Playwright (`npm run build && npm start -- -p 3100`), démarré et arrêté par `npm run e2e` et `e2e:after`. Un serveur déjà présent sur 3100 est réutilisé (sauf en CI). Le serveur manuel sur 3000 (`npm start`, pour `measure`) est indépendant.
+- Base testée : `PDP_BASE`, fixée à `http://localhost:3100/fr/produit` par `playwright.config.ts` quand elle est absente (le défaut 3000 de `e2e/helpers.ts`, qui est un filet, ne sert plus). Nouvelle page : `PDP_BASE=http://localhost:3100/fr/produit-next`.
 - `e2e/helpers.ts` : outils communs. Un fichier `*.spec.ts` par thème, et chaque test commence par l'identifiant de son critère (`STAT-1 : …`).
 - Sélecteurs : par rôle, libellé ou texte, jamais par classe CSS. Un `data-testid` n'est ajouté que si aucun rôle ni libellé n'est possible. Contrat que la nouvelle page doit respecter :
   - rôles et libellés : champ libellé « Quantité », bouton « Ajouter au panier », bouton « Produits ▾ » ; méga-menu = `banner` › `navigation` › 8 `list` de 5 `link` ; footer = `contentinfo` › 6 `list` de 4 `link` et le texte « Mentions légales » ; image principale = la seule `img` nommée « Vue n » (les vignettes ont `alt=""`) ; header (`banner`) : « Bonjour <nom> », liens « Se déconnecter » et « Se connecter (client test) » ; erreur globale = `main` › élément `[aria-live]` ; erreur de champ = l'élément pointé par l'`aria-describedby` du champ Quantité.
