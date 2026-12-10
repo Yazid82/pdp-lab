@@ -65,9 +65,9 @@ Il fonctionne avant ET après la migration : c'est ta mesure de référence.
    ```
 6. **Server action sécurisée** : l'ajout au panier devient une server action (`features/product/server/actions.ts`).
    Elle peut être appelée par n'importe qui avec un POST, donc elle fait elle-même :
-   - **validation** de l'entrée (code produit existant, quantité entière entre 1 et 999) ;
+   - **validation** de l'entrée (format du code produit, quantité entière entre 1 et 999) ;
    - **identification** : qui appelle (cookie de session, anonyme accepté) ;
-   - **autorisation** : le produit est-il vendable à cet utilisateur ;
+   - **autorisation** : le produit existe (sinon `NOT_FOUND`) ; aucune autre règle (voir la spec, Q3) ;
    - une réponse typée selon docs/conventions.md : `{ ok: true } | { ok: false, error: 'VALIDATION', fieldErrors } | { ok: false, error: 'NOT_FOUND' }`, sans détail interne.
 7. **Règle de lint** (`no-restricted-imports`) :
    - `features/**/components/**` ne peut pas importer `features/**/server/**` ;
