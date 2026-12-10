@@ -1,18 +1,17 @@
 # Avancement
-État : étape 4 (filets) faite, en attente de commit. Rien n'est migré : la PDP est toujours en Pages Router.
-Mesure de référence : __NEXT_DATA__ 640 Ko, 3 fuites (clientSecret, données internes produit, userIp), TTFB anonyme 409 ms.
+État : étape 5, L1 (investigation D1) faite et commitée. La PDP réelle est toujours en Pages Router.
+Mesure de référence (ancienne page) : __NEXT_DATA__ 640 Ko, 3 fuites (clientSecret, données internes produit, userIp), TTFB anonyme 409 ms.
 
 Documents : docs/cadrage.md, docs/specs/migration-pdp.md (D1-D12, 50 critères), docs/specs/lots.md (15 lots).
 
-Filets (Playwright, `@playwright/test` installé, D5) :
-- `npm run e2e` : 28 tests verts sur l'ancienne page (STAT-1-5, FONC-1, 2, 4-10, 14, CACHE-1-3, 5, TRACK-1-3), stables sur 2 passes.
-- `npm run e2e:after` : 15 tests rouges pour la bonne raison (FONC-3, 11-13, CACHE-4, 6, SEC-1, 2, 4, ACT-5).
-- Nouvelle page : `PDP_BASE=http://localhost:3000/fr/produit-next npm run e2e`.
+L1 : D1 est faisable. `middleware.ts` pose le Cache-Control sur `/fr/produit-next/*`, et Next 15.5 ne l'écrase pas (docs/architecture.md).
+- La nouvelle page est minimale : h1 de test, lit `cookies()`. CACHE-1 et CACHE-2 sont verts sur la nouvelle URL ; `measure` donne public en anonyme et private, no-store en C1, avec 4,8 Ko de RSC et aucune fuite.
+- H9 est vérifiée : `import 'server-only'` compile sans paquet.
+- 28 filets verts sur l'ancienne page.
 
-Décisions de l'étape 4 (2026-12-10) :
-- CACHE-3 : on cherche les prix 257.47 et 213.51 dans tout le HTML, mais le libellé « Votre prix client » seulement hors `<script>`, car l'ancienne page sérialise tout le dictionnaire de traductions.
-- Sélecteurs par rôle, libellé ou texte. Deux data-testid ajoutés à l’ancienne page (`gallery-thumb`, `recommendations`), listés dans docs/architecture.md.
+Filets : `npm run e2e` (28 verts, ancienne page), `npm run e2e:after` (15 rouges attendus).
+Nouvelle page : `PDP_BASE=http://localhost:3000/fr/produit-next npm run e2e` (seuls CACHE-1 et CACHE-2 visés à ce stade).
 
-Points à surveiller : H9 (`server-only` sans paquet, à vérifier en L1), H4 (préchargement vide du store, L11).
+Points à surveiller : H4 (préchargement vide du store, L11). Il n'y a pas de `Vary: Cookie` : un CDN doit contourner son cache quand `customerId` est présent.
 
-Prochaine étape : L1, l'investigation D1 (cache public sur une route App Router dynamique).
+Prochaine étape : L2 (outillage qualité : zod, eslint, vitest, scripts lint/test/check) ou L3 (measure étendu + secret), au choix ; les deux ne dépendent que de L1.

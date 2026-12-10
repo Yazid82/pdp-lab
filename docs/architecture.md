@@ -2,6 +2,14 @@
 État actuel : Pages Router, store Redux global sérialisé, données chargées dans getInitialProps (_app et page).
 Cible : App Router, Server Components par défaut, features/product/{domain,server,components}.
 
+## App Router (depuis L1)
+- `app/layout.tsx` : layout racine minimal. Les deux routeurs coexistent (R6) ; `pages/` est inchangé.
+- `app/fr/produit-next/[slug]/[code]/page.tsx` : route temporaire, dynamique (lit `cookies()`).
+- **Cache-Control (D1), mécanisme retenu** : `middleware.ts` (matcher `/fr/produit-next/:path*`) pose l'en-tête sur `NextResponse.next()` : `public, s-maxage=3600, stale-while-revalidate=3600` sans cookie `customerId`, sinon `private, no-store`. Next 15.5.29 ne l'écrase pas sur une route dynamique, même pour les requêtes RSC (`RSC: 1`) [Mesure, 2026-12-10, L1].
+- `shared/http/cacheControl.ts` : politique de cache, fonctions pures (sans `server-only`, car le middleware l'importe).
+- `server-only` : l'alias interne de Next suffit, sans paquet à installer (H9 vérifiée en L1).
+- Limite : la réponse porte `Vary: rsc, next-router-*`, mais pas `Cookie`. Un CDN devant le site doit contourner son cache quand le cookie `customerId` est présent (configuration hors du dépôt).
+
 ## Filets e2e (Playwright)
 - `playwright.config.ts` : projets `filets` (`e2e/`, sauf `after-migration/`) et `after-migration`. Scripts `npm run e2e` et `npm run e2e:after`.
 - Base testée : `PDP_BASE` (défaut `http://localhost:3000/fr/produit` ; nouvelle page : `…/fr/produit-next`). Le serveur est lancé à la main.
