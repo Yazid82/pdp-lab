@@ -3,7 +3,10 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { parseProductParams } from '@/features/product/server/params';
-import { getProduct } from '@/features/product/server/product';
+import { Suspense } from 'react';
+import { getPrice, getProduct } from '@/features/product/server/product';
+import PriceBlock from '@/features/product/components/PriceBlock';
+import PriceSkeleton from '@/features/product/components/PriceSkeleton';
 import { getT } from '@/shared/i18n/server';
 import Breadcrumb from '@/features/product/components/Breadcrumb';
 import ProductHeading from '@/features/product/components/ProductHeading';
@@ -30,6 +33,13 @@ export default async function ProductPage({ params }: Props) {
   if (!product) notFound();
   if (parsed.slug !== product.slug) redirect(`/fr/produit-next/${product.slug}/${product.code}`); // STAT-3, D7, D10
 
+  const priceLabels = {
+    ht: t('product.priceHT'),
+    yourPrice: t('product.yourPrice'),
+    inStock: t('product.stock'),
+    outOfStock: t('product.outOfStock'),
+  };
+
   return (
     <main className="container">
       <Breadcrumb homeLabel={t('common.home')} path={product.categoryPath} />
@@ -37,6 +47,9 @@ export default async function ProductPage({ params }: Props) {
         <div />
         <div>
           <ProductHeading name={product.name} brand={product.brand} code={product.code} />
+          <Suspense fallback={<PriceSkeleton />}>
+            <PriceBlock price={getPrice(product.code, null)} labels={priceLabels} />
+          </Suspense>
         </div>
       </div>
       <Description title={t('product.description')} descriptions={product.descriptions} />
