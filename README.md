@@ -68,7 +68,7 @@ Il fonctionne avant ET après la migration : c'est ta mesure de référence.
    - **validation** de l'entrée (code produit existant, quantité entière entre 1 et 999) ;
    - **identification** : qui appelle (cookie de session, anonyme accepté) ;
    - **autorisation** : le produit est-il vendable à cet utilisateur ;
-   - une réponse typée `{ ok: true } | { ok: false, error: 'INVALID' | 'NOT_FOUND' }`, sans détail interne.
+   - une réponse typée selon docs/conventions.md : `{ ok: true } | { ok: false, error: 'VALIDATION', fieldErrors } | { ok: false, error: 'NOT_FOUND' }`, sans détail interne.
 7. **Règle de lint** (`no-restricted-imports`) :
    - `features/**/components/**` ne peut pas importer `features/**/server/**` ;
    - `features/**/domain/**` ne peut importer ni `react`, ni `next/*`, ni `server/**`.
