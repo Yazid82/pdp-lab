@@ -21,7 +21,7 @@ Tags : [Code] fichier:ligne · [Mesure] · [Décision, date] · [Conv] `docs/con
 | D9 | « Vendable » signifie : le produit existe. La règle est isolée dans `domain/` (`isSellable`) pour pouvoir être durcie plus tard. Un produit en rupture (stock 0, `G140804413`) reste ajoutable. | [Décision, 2026-12-10] |
 | D10 | Les filets de statut acceptent une redirection de slug en **302 ou 307** : l'ancienne page répond 302 [Code] `[code].tsx:35`, et `redirect()` répond 307 [Tech]. | [Décision, 2026-12-10] |
 | D11 | S3, S5 et S6 (`pages/api`) sont corrigées à la bascule, pas pendant les lots (voir §9). | [Décision, 2026-12-10] |
-| D12 | `measure` reste inchangé (c'est la référence). Ce qu'il ne voit pas (JS client, réponses réseau) est couvert par des filets et des vérifications dédiés (M8). | [Tech] |
+| D12 | `measure` est étendu : en plus du HTML, il cherche `sk_live_` et `supplierCost` dans les fichiers de `.next/static` (build local) et signale toute occurrence comme une fuite (constat 5, M8). Les réponses réseau (S2) restent couvertes par les filets e2e. | [PO, 2026-12-10] |
 
 ## 2. Contrat de page
 
@@ -84,7 +84,7 @@ Chaque critère correspond à un comportement testable. **Vérif** indique où i
 |---|---|---|
 | SEC-1 | Le HTML, en anonyme comme en connecté, ne contient ni `sk_live_`, ni `supplierCost`, ni `erpPayload`, ni `margin"`, ni `userIp`. | e2e A + M (« ✓ Aucune fuite ») |
 | SEC-2 | Aucune réponse réseau reçue par le navigateur pendant le chargement de la PDP et un ajout au panier ne contient `supplierCost`, `erpPayload` ou `sk_live_` (S2). | e2e A |
-| SEC-3 | Après `npm run build`, aucun fichier de `.next/static` ne contient `sk_live_` ni `supplierCost` (constat 5). | script (lot) |
+| SEC-3 | Après `npm run build`, aucun fichier de `.next/static` ne contient `sk_live_` ni `supplierCost` (constat 5) : `measure` étendu (D12) n'y signale aucune fuite. | M |
 | SEC-4 | `user.account` (`ACC-`) n'est jamais envoyé au client (S9, H7). | e2e A |
 | SEC-5 | Le code de `app/`, `features/` et `shared/` ne construit aucune URL à partir de `req.headers.host` (S1) : l'accès backend est direct (D4). | lint/grep (lot) |
 
@@ -170,7 +170,7 @@ Playwright, dans `e2e/`, avec la base en `PDP_BASE`. Ils sont écrits et rendus 
 
 - `e2e/` (verts maintenant) : STAT-1 à 5, FONC-1, 2, 4 à 10, 14, CACHE-1, 2, 3, 5, TRACK-1 à 3.
 - `e2e/after-migration/` (rouges sur l'ancienne page par construction) : FONC-3, 11, 12, 13, CACHE-4, 6, SEC-1, 2, 4, ACT-5.
-- Hors e2e : ACT-1 à 4, ARCH-7, 8 (vitest) ; SEC-3, 5 et ARCH-1 à 3, 6 (scripts, lint, build, dans les lots) ; PERF (`measure`).
+- Hors e2e : ACT-1 à 4, ARCH-7, 8 (vitest) ; SEC-5 et ARCH-1 à 3, 6 (lint, build, dans les lots) ; SEC-3 et PERF (`measure`).
 
 Le filet de redirection compare le `Location` relatif à la base (STAT-3), ce qui permet le même test sur les deux URLs. Le filet du compteur panier (FONC-6) part de l'état réel du compteur : il ne suppose pas un compteur à 0.
 
@@ -178,6 +178,7 @@ Le filet de redirection compare le `Location` relatif à la base (STAT-3), ce qu
 
 - Dépendances npm autorisées : D5 (`zod`, `@playwright/test`, `eslint`, `eslint-config-next`, `vitest`). Toute autre dépendance demande un accord.
 - Scripts à ajouter : `lint`, `test` (vitest), `e2e` (Playwright). La règle `.claude/settings.json` vise `npm run check`, qui n'existe pas (M7) : à créer (`lint` + `test` + `build`) ou à signaler.
+- `scripts/measure.mjs` est étendu (D12) dans un lot dédié. Ce n'est pas un filet : la règle « ne jamais modifier les filets » ne s'applique pas.
 - Ordre : lot 1 = investigation D1 (cache public sur une route dynamique). Si l'investigation échoue, la spec revient à l'utilisateur (repli : `private` sur la route temporaire).
 - Serveur : l'utilisateur lance `npm run build && npm start` ; l'agent ne lance jamais `npm start`.
 
@@ -195,4 +196,3 @@ Le filet de redirection compare le `Location` relatif à la base (STAT-3), ce qu
 - La bascule de l'URL `/fr/produit/…` et la suppression de l'ancienne page, de `pages/api/*` et du store inutilisé (fin de mission, après tous les critères).
 - Correction de `/api/login` (S6) et de la connexion simulée.
 - Priorité de l'image LCP (P4, `Gallery.tsx:10`), refonte visuelle, autres pages (accueil, catégories).
-- Extension de `measure` (D12).
