@@ -44,7 +44,7 @@ export default async function Header() {
           PDP<span>Lab</span>
         </Link>
         <MegaMenuToggle label="Produits ▾">
-          <nav className="megamenu container">
+          <nav className="megamenu container" aria-label={t('header.megamenu')}>
             {menu.map((column) => (
               <div key={column.id}>
                 <strong>{column.label}</strong>

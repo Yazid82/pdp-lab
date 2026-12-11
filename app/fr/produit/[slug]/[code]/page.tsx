@@ -71,9 +71,9 @@ export default async function ProductPage({ params }: Props) {
     <>
       <Header />
       <main className="container">
-        <Breadcrumb homeLabel={t('common.home')} path={product.categoryPath} />
+        <Breadcrumb label={t('product.breadcrumb')} homeLabel={t('common.home')} path={product.categoryPath} />
         <div className="pdp">
-          <Gallery medias={medias} />
+          <Gallery medias={medias} thumbLabel={t('product.gallery.thumb')} />
           <div>
             <ProductHeading name={product.name} brand={product.brand} code={product.code} />
             <Suspense fallback={<PriceSkeleton labels={cartLabels} />}>

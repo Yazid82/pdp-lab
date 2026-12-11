@@ -45,6 +45,14 @@
 - Serveur dédié : `npm run build && npm start -- -p 3100` avec `reuseExistingServer: false` : chaque exécution teste un build neuf (nécessaire pour prouver une casse volontaire). Le port 3100 doit être libre. Le build réécrit `.next`, partagé avec le serveur manuel du port 3000.
 - Config en CommonJS (`__dirname`, pas `import.meta`) : le projet n'est pas en `"type": "module"`.
 - `parcours/parcours.spec.ts` : PARCOURS-1 (A → recommandation B en navigation client : h1, prix, `page_view` ajouté dans le même `dataLayer`, `product_loaded` de B une fois, compteur panier conservé, galerie remise à « Vue 1 », `back` = B) et PARCOURS-2 (A → B → Retour : h1, prix, `page_view` A, B, A, `back` = A). Ces tests reprennent dans un runner ce que `scripts/check-l16.mjs` §6 vérifie à la main.
+- `parcours/accessibilite.spec.ts` (lot 3) : audit axe (`@axe-core/playwright`, tags WCAG 2.0/2.1 A et AA ; les bonnes pratiques hors WCAG ne bloquent pas) sur la PDP anonyme, la PDP C1, le menu ouvert, l'erreur de champ et la 404 ; noms des deux `nav` ; clavier (méga-menu : Tab, Entrée, Échap avec retour du focus ; vignettes, quantité et bouton atteignables, focus visible).
+
+## Accessibilité (lot 3 des tests, 2026-12-11)
+- Vignettes de la galerie : `aria-label` « Afficher la vue n » (prop `thumbLabel` de l'îlot `Gallery`, clé `product.gallery.thumb`). Les `<img>` des vignettes gardent `alt=""` : l'image principale reste la seule image nommée (filet FONC-7).
+- `nav` nommées : « Menu des produits » (`header.megamenu`, Header) et « Fil d’Ariane » (`product.breadcrumb`, prop `label` de `Breadcrumb`). Les trois clés sont ajoutées dans `scripts/generate-data.mjs`, puis `data/translations-fr.json` est régénéré (seul ce fichier change).
+- `MegaMenuToggle` : Échap ferme le menu et rend le focus au bouton (motif « disclosure »). L'îlot garde les mêmes props.
+- `.small` passe de `#777` à `#666` (contraste AA sur blanc et sur le fond du footer). `styles/globals.css` est partagé avec l'accueil (`pages/`).
+- Titre de la page 404 : la réécriture 404 du middleware (D13) est rendue par Next comme une page « non trouvée », sans les `metadata` de la page (constaté : `noindex`, aucun `<title>`). `introuvable/page.tsx` rend donc un `<title>` que React 19 place dans le `<head>`, un seul dans les deux cas (`/x/NOPE` en 404, `/introuvable` en 200).
 
 ## Domaine et i18n serveur (depuis L4)
 - `features/product/domain/` : logique pure, sans React ni Next (ARCH-2), testée à côté (ARCH-8). `types.ts` (types publics `ProductView`, `PriceView`, `Media`, `RecommendationView`, sans `internal`), `price.ts` (`formatAmount`, `displayPrice`), `stock.ts` (`stockLabel`), `sellable.ts` (`isSellable`, D9). Les libellés sont passés en paramètre : le domaine ne lit pas les traductions.

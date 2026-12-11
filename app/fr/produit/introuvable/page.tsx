@@ -7,6 +7,10 @@ import Header from '@/shared/ui/Header';
 export default function ProductNotFoundPage() {
   return (
     <>
+      {/* Titre du document (axe document-title). Pas d'export `metadata` : la réécriture 404 du
+          middleware (D13) est rendue comme une page « non trouvée », sans les metadata de la page.
+          React 19 place lui-même ce <title> dans le <head>. */}
+      <title>Produit introuvable — PDP Lab</title>
       <Header />
       <NotFound title="Produit introuvable" />
     </>

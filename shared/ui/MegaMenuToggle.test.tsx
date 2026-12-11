@@ -30,4 +30,22 @@ describe('MegaMenuToggle', () => {
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(screen.queryByRole('link', { name: 'Pompes' })).toBeNull();
   });
+
+  it('Échap ferme le menu ouvert et rend le focus au bouton', async () => {
+    const user = userEvent.setup();
+    render(
+      <MegaMenuToggle label="Produits ▾">
+        <nav>
+          <a href="/fr/c/1">Pompes</a>
+        </nav>
+      </MegaMenuToggle>,
+    );
+    const button = screen.getByRole('button', { name: 'Produits ▾' });
+    await user.click(button);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Pompes' }));
+    await user.keyboard('{Escape}');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(button);
+  });
 });

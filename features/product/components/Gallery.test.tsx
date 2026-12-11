@@ -13,11 +13,12 @@ afterEach(cleanup);
 describe('Gallery', () => {
   it('un clic sur la vignette k affiche le média k en image principale', async () => {
     const user = userEvent.setup();
-    render(<Gallery medias={medias} />);
+    render(<Gallery medias={medias} thumbLabel="Afficher la vue {n}" />);
     expect(screen.getByRole('img').getAttribute('alt')).toBe('Vue 1');
 
     const thumbs = screen.getAllByTestId('gallery-thumb');
     expect(thumbs).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Afficher la vue 3' })).toBe(thumbs[2]);
     await user.click(thumbs[2]);
     expect(screen.getByRole('img').getAttribute('alt')).toBe('Vue 3');
     expect(screen.getByRole('img').getAttribute('src')).toBe('https://img.test/3.jpg');

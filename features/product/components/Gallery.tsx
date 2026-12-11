@@ -3,11 +3,12 @@ import { useState } from 'react';
 import type { Media } from '@/features/product/domain/types';
 
 /**
- * Îlot : galerie (FONC-7). Props minimales : les médias `{url, alt}` seulement (ARCH-5).
- * L'image principale est la seule nommée (« Vue n ») ; les vignettes ont alt="".
+ * Îlot : galerie (FONC-7). Props minimales : les médias `{url, alt}` et le libellé des vignettes (ARCH-5).
+ * L'image principale est la seule image nommée (« Vue n ») ; les vignettes ont alt="" et leur bouton est
+ * nommé par aria-label (`thumbLabel`, « Afficher la vue {n} », axe button-name).
  * <img> et non next/image : les images sont externes et next.config n'autorise aucun domaine.
  */
-export default function Gallery({ medias }: { medias: Media[] }) {
+export default function Gallery({ medias, thumbLabel }: { medias: Media[]; thumbLabel: string }) {
   const [current, setCurrent] = useState(0);
   if (!medias.length) return <div />;
   const main = medias[current];
@@ -20,6 +21,7 @@ export default function Gallery({ medias }: { medias: Media[] }) {
             key={m.url}
             type="button"
             data-testid="gallery-thumb"
+            aria-label={thumbLabel.replace('{n}', String(k + 1))}
             onClick={() => setCurrent(k)}
             className={k === current ? 'active' : ''}
           >

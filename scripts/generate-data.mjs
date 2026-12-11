@@ -24,6 +24,8 @@ Object.assign(translations, {
   'cart.error.code': 'Code produit invalide.', 'cart.error.form': 'Requête invalide.',
   'cart.error.notFound': 'Ce produit ne peut pas être ajouté au panier.',
   'cart.error.network': 'L’ajout au panier a échoué. Vérifiez votre connexion et réessayez.',
+  'product.gallery.thumb': 'Afficher la vue {n}', 'product.breadcrumb': 'Fil d’Ariane',
+  'header.megamenu': 'Menu des produits',
 });
 writeFileSync('data/translations-fr.json', JSON.stringify(translations));
 
