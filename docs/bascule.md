@@ -182,6 +182,7 @@ Les fichiers `e2e/` ne changent pas [Spec] (CLAUDE.md, conventions.md). Seule la
 | Une description HTML non assainie | R3 (D6) | inchangé par la bascule | [Spec] |
 | CSS global chargé deux fois | R6 : deux routeurs tant que l'accueil reste dans `pages/` | taille du HTML dans `measure` | [Spec] |
 | Le store est conservé | utilisé par l'accueil et `CartCount` | suppression après migration de l'accueil, chantier séparé (B1) | [Code] / [Décision, 2026-12-11] |
+| L'URL du backend dépend de l'en-tête `Host` (S1) | `lib/http.ts` est conservé pour l'accueil (`pages/index.tsx`, `lib/initApp.ts`) et construit encore l'URL du backend à partir de `req.headers.host` (`baseUrl`) | à corriger quand l'accueil sera migré ; le code migré ne l'importe pas (SEC-5, lint) | [Code] / [Décision, 2026-12-11] |
 | Des liens externes vers `/fr/produit-next/…` | URL temporaire déjà diffusée (tests, favoris) | réponses 307, puis 308 après confirmation (B3) ; garder la redirection tant qu'elle est appelée | [Hypothèse] / [Décision, 2026-12-11] |
 | L'image principale n'est pas optimisée | `<img>` au lieu de `next/image`, P4 hors périmètre | LCP | [Code] (progress.md) / [Spec] (§10) |
 

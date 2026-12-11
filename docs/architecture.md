@@ -4,6 +4,7 @@
 ## Bascule (L17a)
 - `app/fr/produit-next/` a été déplacé vers `app/fr/produit/`, et l'ancienne page `pages/fr/produit/[slug]/[code].tsx` supprimée (une même URL ne peut pas exister dans les deux routeurs).
 - `next.config.js` (`redirects()`, nouvelle frontière) : `/fr/produit-next/:path*` → `/fr/produit/:path*` en 307 pendant l'observation, 308 après confirmation (B3). Les redirections de `next.config.js` passent avant le middleware [Mesure, 2026-12-11 : 307 sans `Cache-Control`]. On la garde : `playwright.config.ts` attend encore `/fr/produit-next/x/G140804400`, et Playwright accepte le 307 (B4).
+- L17b : suppression de `components/product/*`, `components/NotFound.tsx` et `pages/api/{product,price,medias,recommendations,cart}` (S3, S5 et R2 fermés). Restent dans `pages/` : l'accueil (`index.tsx`, `_app.tsx`, `_document.tsx`), `components/{Header,Footer,Layout}`, `lib/{store,initApp,http,i18n,tracking}` et `pages/api/{login,products,user,translations,menu}`. `lib/backend.ts` sert aux deux mondes. `lib/http.ts` construit encore l'URL du backend depuis `Host` (S1), à corriger avec la migration de l'accueil.
 - Dans la suite de ce document, les mentions de `produit-next` décrivent l'historique des lots L1 à L16 ; la route actuelle est `/fr/produit`.
 
 ## App Router (depuis L1)

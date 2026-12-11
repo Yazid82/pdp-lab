@@ -1,5 +1,6 @@
 // Faux backend (l'équivalent de l'API Hybris chez Rubix).
-// Utilisé UNIQUEMENT par les routes pages/api/*. Délais simulés pour rendre le TTFB réaliste.
+// Utilisé par les routes pages/api/* restantes (accueil, connexion) et, côté code migré, par les
+// fichiers server-only de features/*/server et shared/ (accès direct, D4). Délais simulés pour un TTFB réaliste.
 import products from '@/data/products.json';
 import translations from '@/data/translations-fr.json';
 import menu from '@/data/menu.json';
