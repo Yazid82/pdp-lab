@@ -10,7 +10,6 @@
     "serve:test": "next start -p 3100",
     "e2e": "playwright test --project=filets",
     "e2e:after": "playwright test --project=after-migration",
-    "e2e:new": "PDP_BASE=http://localhost:3100/fr/produit-next playwright test --project=filets",
     "lint": "eslint .",
     "test": "vitest run",
     "check": "npm run lint && npm test && npm run build"

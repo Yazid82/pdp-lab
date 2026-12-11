@@ -1,8 +1,8 @@
 // Contrôles HTTP du lot L16 sur le serveur de test (port 3100) : bouton désactivé dans le squelette du
 // prix (spec §6), paramètre `back` des liens de connexion, libellés traduits.
 // Usage : npm run serve:test (autre terminal), puis node scripts/check-l16.mjs
-const BASE = 'http://localhost:3100/fr/produit-next';
-const PATH = '/fr/produit-next/coffret-coupe-moteur-pompe-1/G140804400';
+const BASE = 'http://localhost:3100/fr/produit';
+const PATH = '/fr/produit/coffret-coupe-moteur-pompe-1/G140804400';
 let fail = 0;
 const check = (name, ok, extra = '') => { console.log(`${ok ? '✓' : '✗'} ${name}${extra ? ' — ' + extra : ''}`); if (!ok) fail++; };
 const get = async (url, cookie) => {
@@ -38,7 +38,7 @@ const backEnc = encodeURIComponent(PATH);
 {
   const { res, html } = await get(`${BASE}/x/NOPE`);
   check('404 : statut', res.status === 404);
-  check('404 : back = chemin demandé', html.includes(`back=${encodeURIComponent('/fr/produit-next/x/NOPE')}`));
+  check('404 : back = chemin demandé', html.includes(`back=${encodeURIComponent('/fr/produit/x/NOPE')}`));
 }
 // 5. Aller-retour : /api/login renvoie bien sur la page.
 {

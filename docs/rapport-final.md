@@ -80,5 +80,19 @@ Le bouton désactivé n'est couvert par aucun des 50 critères du §3 : c'est un
 
 - **Le bouton désactivé pendant le chargement du prix n'a ni critère ni filet.** C'est un état du §6 de la spec, vérifié seulement par `scripts/check-l16.mjs` (contrôle HTTP lancé à la main, serveur de test requis). À ajouter (critère dans la spec et filet e2e) si la page est reprise.
 
-## Suite (hors mission)
-Bascule : servir `/fr/produit/…` depuis `app/`, supprimer l'ancienne page, `pages/api/*` (S3, S5, S6, D11) et le store inutilisé, remettre les liens internes (D7), puis relancer `npm run e2e` sur l'URL finale.
+## Bascule (L17a à L17c, 2026-12-11)
+Faite selon `docs/bascule.md`, tag de retour arrière `avant-bascule` (`705b729`).
+- L17a (`1e4f052`) : `/fr/produit/[slug]/[code]` servi par `app/`, ancienne page supprimée, `/fr/produit-next/*` en 307 vers `/fr/produit/*` (B3).
+- L17b (`e9d3a40`) : `components/product/*`, `components/NotFound.tsx` et `pages/api/{product,price,medias,recommendations,cart}` supprimés : S3, S5 et R2 fermés. Store conservé (B1) ; la spec le disait « inutilisé » à tort (B2).
+- L17c : `e2e:new` supprimé, `check-l16.mjs` et `backPath.test.ts` sur l'URL finale, prefetch réactivé sur les liens des recommandations. `playwright.config.ts` non modifié (B4).
+
+| Vérification (URL finale, port 3100) | Résultat |
+|---|---|
+| `npm run check` | lint 0 erreur (18 warnings, contre 31), 53 tests, build OK |
+| `npm run e2e` (sans `PDP_BASE`) | 28/28 |
+| `npm run e2e:after` (sans `PDP_BASE`) | 15/15 |
+| `measure` anonyme / C1 / C2 | 200, `public` / `private, no-store`, payload RSC 33,0 / 33,1 / 33,1 Ko, HTML ≈ 51,8 Ko, TTFB ≈ 255 ms, aucune fuite (HTML et `.next/static`) |
+| `node scripts/check-l16.mjs` | 12/12 |
+| `git diff avant-bascule -- e2e/` | vide |
+
+Restent ouverts : `/api/login` (S6), `lib/http.ts` et `Host` (S1), `account` dans le store de l'accueil via `/api/user`, passage de la redirection en 308 après confirmation. Détail : `docs/bascule.md` §5.

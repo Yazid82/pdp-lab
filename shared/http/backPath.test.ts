@@ -3,8 +3,8 @@ import { loginHref, safeBackPath } from './backPath';
 
 describe('safeBackPath', () => {
   it('garde un chemin local', () => {
-    expect(safeBackPath('/fr/produit-next/coffret-coupe-moteur-pompe-1/G140804400')).toBe(
-      '/fr/produit-next/coffret-coupe-moteur-pompe-1/G140804400',
+    expect(safeBackPath('/fr/produit/coffret-coupe-moteur-pompe-1/G140804400')).toBe(
+      '/fr/produit/coffret-coupe-moteur-pompe-1/G140804400',
     );
   });
 
@@ -18,8 +18,8 @@ describe('safeBackPath', () => {
 
 describe('loginHref', () => {
   it('encode le chemin de retour', () => {
-    expect(loginHref('customer=C1', '/fr/produit-next/a/G1')).toBe(
-      '/api/login?customer=C1&back=%2Ffr%2Fproduit-next%2Fa%2FG1',
+    expect(loginHref('customer=C1', '/fr/produit/a/G1')).toBe(
+      '/api/login?customer=C1&back=%2Ffr%2Fproduit%2Fa%2FG1',
     );
   });
 

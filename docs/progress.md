@@ -1,16 +1,15 @@
 # Avancement
-État (2026-12-11) : migration terminée (50/50 critères, L16 fait). Bascule préparée dans `docs/bascule.md`, **non exécutée**.
-Mesure (port 3100) : ancienne page `__NEXT_DATA__` 640,2 Ko, 4 fuites → nouvelle page payload RSC 33,1 Ko (anonyme) / 33,2 Ko (C1, C2), aucune fuite, TTFB ≈ 256 ms.
+État (2026-12-11) : migration terminée (50/50 critères) et **bascule faite** (L17a à L17c, `docs/bascule.md`). La PDP `/fr/produit/[slug]/[code]` est servie par `app/` ; `/fr/produit-next/*` répond 307 vers `/fr/produit/*`.
+Retour arrière : tag `avant-bascule` (`705b729`), `git revert --no-edit avant-bascule..HEAD`.
 
-Documents : docs/cadrage.md, docs/specs/migration-pdp.md (D1-D12, 50 critères), docs/specs/lots.md, docs/architecture.md (D13, L16), docs/rapport-final.md, docs/bascule.md (L17a-c, retour arrière, décisions B1-B3).
+Mesure (port 3100, URL finale) : payload RSC 33,0 Ko (anonyme) / 33,1 Ko (C1, C2), contre 640,2 Ko de `__NEXT_DATA__` au départ ; aucune fuite ; TTFB ≈ 255 ms.
+Vérifs : `npm run check` (lint 0 erreur, 18 warnings ; 53 tests ; build OK), `npm run e2e` 28/28 et `npm run e2e:after` 15/15 sans `PDP_BASE`, `node scripts/check-l16.mjs` 12/12, `e2e/` inchangé.
 
-Nouvelle page `/fr/produit-next/[slug]/[code]` : `npm run e2e:new` 28/28 ; `e2e:after` avec `PDP_BASE=…/fr/produit-next` 15/15 ; ancienne page `npm run e2e` 28/28. Lint 0 erreur (31 warnings), 53 tests unitaires, build OK.
+Documents : docs/cadrage.md, docs/specs/ (D1-D12, 50 critères, lots), docs/architecture.md, docs/rapport-final.md (section Bascule), docs/bascule.md (décisions B1-B4, risques).
+Décisions : store conservé pour l'accueil (B1) ; la spec le disait « inutilisé » à tort (B2) ; 307 puis 308 après confirmation (B3) ; `playwright.config.ts` non modifié, `webServer.url` passe par la redirection (B4).
 
-Décisions bascule [2026-12-11] : store conservé (l'accueil en dépend ; suppression après migration de l'accueil, chantier séparé) ; redirection `/fr/produit-next/*` → `/fr/produit/*` en 307 pendant l'observation, 308 après confirmation.
-Écart de la spec : §10 et lots.md disent le store « inutilisé », c'est faux (accueil, StoreProvider, CartCount).
+Restent dans `pages/` : l'accueil, `_app`, `components/{Header,Footer,Layout}`, `lib/{store,initApp,http,i18n,tracking}`, `pages/api/{login,products,user,translations,menu}`.
+À surveiller : pas de `Vary: Cookie` (CDN) ; deux lectures produit par requête ; `/api/login` sans contrôle de `back` (S6) ; `lib/http.ts` construit l'URL depuis `Host` (S1) ; `/api/user` met `account` dans le store de l'accueil ; `back` du Header peut-être périmé après navigation entre deux PDP (non vérifié).
+Écarts connus : bouton désactivé du §6 sans critère ni filet ; `<img>` au lieu de `next/image`.
 
-Écarts connus : le bouton désactivé (§6) n'a ni critère ni filet (vérifié par `scripts/check-l16.mjs`) ; `<img>` au lieu de `next/image`.
-À surveiller : pas de `Vary: Cookie` (CDN) ; deux lectures produit par requête ; R2 (`pages/api/*` expose `supplierCost`, fermé en L17b) ; `/api/login` redirige vers `back` sans le vérifier (S6, hors périmètre).
-Contrainte : `playwright.config.ts` est interdit en écriture à l'agent (`webServer.url` vise `produit-next`).
-
-Prochaine étape : relecture de `docs/bascule.md`, puis accord pour poser le tag `avant-bascule` et lancer L17a.
+Prochaine étape : observation, puis passage de la redirection en 308 (`next.config.js`, `permanent: true`) sur accord ; migration de l'accueil (chantier séparé).
