@@ -11,6 +11,7 @@ Tags : **[Code]** constaté dans le dépôt · **[Spec]** écrit dans `README.md
 | B1 | **Le store est conservé.** L'accueil (`pages/_app.tsx`, `pages/index.tsx`, `lib/initApp.ts`) en dépend. Sa suppression demandera d'abord de migrer l'accueil : c'est un chantier séparé, hors bascule. | L17b ne touche ni `lib/store.ts` ni ses slices. | [Décision, 2026-12-11] |
 | B2 | **Écart de la spec** : `docs/specs/migration-pdp.md` (§10) et `docs/specs/lots.md` (« Après la mission ») parlent d'un « store inutilisé ». C'est faux : l'accueil et `shared/ui/StoreProvider.tsx` / `CartCount.tsx` l'utilisent. La spec est protégée et n'est pas modifiée : l'écart est noté ici et dans `docs/progress.md`. | La consigne « supprimer le store » de la spec ne s'applique pas à la bascule. | [Décision, 2026-12-11] |
 | B3 | **Redirection `/fr/produit-next/*` → `/fr/produit/*`** : 307 (`permanent: false`) pendant l'observation, puis 308 (`permanent: true`) une fois la bascule confirmée. | L17a pose la 307 ; le passage à 308 est un petit changement séparé de `next.config.js`, fait après confirmation par l'utilisateur. | [Décision, 2026-12-11] |
+| B4 | **On garde la redirection, pas de patch de `playwright.config.ts`.** `webServer.url` continue de viser `/fr/produit-next/x/G140804400` ; la redirection 307 suffit à Playwright pour reconnaître le serveur (constaté en L17a : `npm run e2e` 28/28 et `e2e:after` 15/15). | L17c ne propose plus de patch de `playwright.config.ts` ; la redirection ne peut pas être retirée tant que la config vise `produit-next`. | [Décision, 2026-12-11] |
 
 ---
 

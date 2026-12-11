@@ -4,10 +4,10 @@ import { PATHNAME_HEADER } from '@/shared/http/backPath';
 import { parseProductParams } from '@/features/product/server/params';
 import { getProduct } from '@/features/product/server/product';
 
-const BASE = '/fr/produit-next';
+const BASE = '/fr/produit';
 export const NOT_FOUND_PATH = `${BASE}/introuvable`;
 
-/** Vrai si le chemin est une PDP (`/fr/produit-next/<slug>/<code>`) dont le produit n'existe pas. */
+/** Vrai si le chemin est une PDP (`/fr/produit/<slug>/<code>`) dont le produit n'existe pas. */
 async function isUnknownProduct(pathname: string): Promise<boolean> {
   const segments = pathname.slice(BASE.length).split('/').filter(Boolean);
   if (segments.length !== 2) return false; // pas une PDP : Next répond lui-même
@@ -28,6 +28,7 @@ async function isUnknownProduct(pathname: string): Promise<boolean> {
 // (notFound() depuis la page renvoie un HTML vide en Next 15.5.29, voir docs/architecture.md).
 // L16 : le chemin demandé est transmis au rendu dans un en-tête de requête, toujours réécrit ici
 // (une valeur envoyée par le client est écrasée). Le Header en fait le retour après connexion.
+// L17a : l'URL temporaire /fr/produit-next/* est redirigée par next.config.js (B3), avant ce middleware.
 export async function middleware(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set(PATHNAME_HEADER, request.nextUrl.pathname);
@@ -38,4 +39,4 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: '/fr/produit-next/:path*', runtime: 'nodejs' };
+export const config = { matcher: '/fr/produit/:path*', runtime: 'nodejs' };

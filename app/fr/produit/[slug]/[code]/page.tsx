@@ -48,7 +48,7 @@ export default async function ProductPage({ params }: Props) {
   // La galerie est au-dessus de la ligne de flottaison : ses médias sont lus en parallèle du produit.
   const [product, t, medias] = await Promise.all([getProduct(parsed.code), getT(), getMedias(parsed.code)]);
   if (!product) notFound();
-  if (parsed.slug !== product.slug) redirect(`/fr/produit-next/${product.slug}/${product.code}`); // STAT-3, D7, D10
+  if (parsed.slug !== product.slug) redirect(`/fr/produit/${product.slug}/${product.code}`); // STAT-3, D10 (URL finale depuis L17a)
 
   const priceLabels = {
     ht: t('product.priceHT'),
