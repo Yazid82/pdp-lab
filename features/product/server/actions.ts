@@ -1,0 +1,33 @@
+'use server';
+import 'server-only';
+import { cookies } from 'next/headers';
+import { isSellable } from '@/features/product/domain/sellable';
+import { getProduct } from './product';
+import { addToCartSchema, parseCartCount, toFieldErrors, type AddToCartResult } from './cartSchema';
+
+/**
+ * Server action : ajoute `qty` produits au panier (spec §4).
+ * - Entrée validée par zod ; jamais d'exception vers l'UI [Conv].
+ * - Anonyme accepté. isSellable ne dépend pas encore du client (D9) : customerId n'est pas lu ici
+ *   tant que la règle n'est pas durcie.
+ * - Le compteur est écrit dans le cookie `cartCount`, lisible par le client (D2), revalidé (S5).
+ * - La réponse ne contient aucun détail interne (ACT-4).
+ */
+export async function addToCart(input: unknown): Promise<AddToCartResult> {
+  try {
+    const parsed = addToCartSchema.safeParse(input);
+    if (!parsed.success) return { ok: false, error: 'VALIDATION', fieldErrors: toFieldErrors(parsed.error) };
+    const { code, qty } = parsed.data;
+
+    const product = await getProduct(code);
+    if (!product || !isSellable(product)) return { ok: false, error: 'NOT_FOUND' };
+
+    const store = await cookies();
+    const count = parseCartCount(store.get('cartCount')?.value) + qty;
+    store.set('cartCount', String(count), { path: '/', sameSite: 'lax', httpOnly: false });
+    return { ok: true, count };
+  } catch {
+    // Panne du backend : même réponse qu'un produit introuvable, sans détail (ACT-4).
+    return { ok: false, error: 'NOT_FOUND' };
+  }
+}
