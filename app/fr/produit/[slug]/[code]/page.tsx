@@ -18,6 +18,7 @@ import Breadcrumb from '@/features/product/components/Breadcrumb';
 import ProductHeading from '@/features/product/components/ProductHeading';
 import Description from '@/features/product/components/Description';
 import Attributes from '@/features/product/components/Attributes';
+import Header, { preloadHeader } from '@/shared/ui/Header';
 
 type Props = { params: Promise<{ slug: string; code: string }> };
 
@@ -44,6 +45,7 @@ export default async function ProductPage({ params }: Props) {
   await connection();
   const parsed = parseProductParams(await params);
   if (!parsed) notFound();
+  preloadHeader(); // L18 : menu, client et traductions lus en parallèle du produit
 
   // La galerie est au-dessus de la ligne de flottaison : ses médias sont lus en parallèle du produit.
   const [product, t, medias] = await Promise.all([getProduct(parsed.code), getT(), getMedias(parsed.code)]);
@@ -63,29 +65,34 @@ export default async function ProductPage({ params }: Props) {
     network: t('cart.error.network'),
   };
 
+  // Header rendu par la page, pas par le layout (L18) : il est rejoué à chaque navigation client entre
+  // deux PDP, donc le lien de connexion revient sur la page courante.
   return (
-    <main className="container">
-      <Breadcrumb homeLabel={t('common.home')} path={product.categoryPath} />
-      <div className="pdp">
-        <Gallery medias={medias} />
-        <div>
-          <ProductHeading name={product.name} brand={product.brand} code={product.code} />
-          <Suspense fallback={<PriceSkeleton labels={cartLabels} />}>
-            <PriceBlock
-              code={product.code}
-              price={priceFor(product.code)}
-              labels={priceLabels}
-              addToCart={addToCart}
-              cartLabels={cartLabels}
-            />
-          </Suspense>
+    <>
+      <Header />
+      <main className="container">
+        <Breadcrumb homeLabel={t('common.home')} path={product.categoryPath} />
+        <div className="pdp">
+          <Gallery medias={medias} />
+          <div>
+            <ProductHeading name={product.name} brand={product.brand} code={product.code} />
+            <Suspense fallback={<PriceSkeleton labels={cartLabels} />}>
+              <PriceBlock
+                code={product.code}
+                price={priceFor(product.code)}
+                labels={priceLabels}
+                addToCart={addToCart}
+                cartLabels={cartLabels}
+              />
+            </Suspense>
+          </div>
         </div>
-      </div>
-      <Description title={t('product.description')} descriptions={product.descriptions} />
-      <Attributes title={t('product.attributes')} attributes={product.attributes} />
-      <Suspense fallback={<RecommendationsSkeleton title={t('product.recommendations')} />}>
-        <Recommendations title={t('product.recommendations')} recommendations={getRecommendations(product.code)} />
-      </Suspense>
-    </main>
+        <Description title={t('product.description')} descriptions={product.descriptions} />
+        <Attributes title={t('product.attributes')} attributes={product.attributes} />
+        <Suspense fallback={<RecommendationsSkeleton title={t('product.recommendations')} />}>
+          <Recommendations title={t('product.recommendations')} recommendations={getRecommendations(product.code)} />
+        </Suspense>
+      </main>
+    </>
   );
 }

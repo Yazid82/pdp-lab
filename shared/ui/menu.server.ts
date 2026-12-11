@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { backend } from '@/lib/backend';
 
 export type MenuLink = { id: string; label: string; url: string };
@@ -16,10 +17,8 @@ async function columns(count: number, linksPerColumn: number): Promise<MenuColum
   }));
 }
 
-/** Méga-menu du header : 8 colonnes de 5 liens (FONC-8). */
-export function getMegaMenu(): Promise<MenuColumn[]> {
-  return columns(8, 5);
-}
+/** Méga-menu du header : 8 colonnes de 5 liens (FONC-8). Mis en cache par requête : préchargé par la page (L18). */
+export const getMegaMenu = cache((): Promise<MenuColumn[]> => columns(8, 5));
 
 /** Footer : 6 colonnes de 4 liens (FONC-8). */
 export function getFooterMenu(): Promise<MenuColumn[]> {

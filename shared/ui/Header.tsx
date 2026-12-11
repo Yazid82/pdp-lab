@@ -17,9 +17,21 @@ import CartCount from './CartCount';
  */
 
 /**
- * Header de App Router (D3), Server Component. Le nom du client est lu côté serveur : seule une
- * réponse `private` le contient (CACHE-6), jamais `account` (SEC-4). L'ancien components/Header.tsx
- * reste pour pages/ jusqu'à la bascule.
+ * Lance les lectures du Header sans les attendre (motif « preload », L18). Le Header est rendu par la
+ * page, après ses propres lectures : sans ce préchargement, menu et client seraient lus en série.
+ * Toutes ces fonctions sont mises en cache par requête (`cache` de React).
+ */
+export function preloadHeader(): void {
+  void getT();
+  void getCustomer();
+  void getMegaMenu();
+}
+
+/**
+ * Header de App Router (D3), Server Component, rendu par chaque page et pas par le layout (L18) : un
+ * layout n'est pas rejoué lors d'une navigation client, et `back` doit suivre la page courante.
+ * Le nom du client est lu côté serveur : seule une réponse `private` le contient (CACHE-6), jamais
+ * `account` (SEC-4). L'ancien components/Header.tsx reste pour l'accueil (pages/).
  */
 export default async function Header() {
   const [t, customer, menu, requestHeaders] = await Promise.all([getT(), getCustomer(), getMegaMenu(), headers()]);

@@ -45,4 +45,57 @@ const backEnc = encodeURIComponent(PATH);
   const res = await fetch(`http://localhost:3100/api/login?customer=C1&back=${backEnc}`, { redirect: 'manual' });
   check('/api/login redirige vers la page', res.status === 302 && res.headers.get('location') === PATH, `${res.status} ${res.headers.get('location')}`);
 }
+// 6 et 7. (L18) Navigation client A → recommandation B → lien de session : le retour se fait sur B, pas sur A.
+// 6 : anonyme, « Se connecter ». 7 : connecté en C1, « Se déconnecter ».
+// Navigateur piloté par Playwright (déjà installé) ; ce script n'est pas un filet.
+{
+  const { chromium } = await import('@playwright/test');
+  const browser = await chromium.launch();
+  const countPageViews = (n) => (window.dataLayer ?? []).filter((e) => e.event === 'page_view').length > n;
+
+  /** A → B en navigation client, puis clic sur le lien de session ; vérifie l'arrivée sur B et l'état de session. */
+  const sessionRoundTrip = async (name, { cookie, linkName, expectedAfter }) => {
+    const context = await browser.newContext();
+    try {
+      if (cookie) await context.addCookies([{ ...cookie, url: 'http://localhost:3100' }]);
+      const page = await context.newPage();
+      await page.goto(`http://localhost:3100${PATH}`);
+      await page.waitForFunction(() => (window.dataLayer ?? []).some((e) => e.event === 'page_view')); // hydratée
+      const link = page.getByTestId('recommendations').getByRole('link').first();
+      const target = new URL(await link.getAttribute('href'), 'http://localhost:3100').pathname;
+      const before = await page.evaluate(() => (window.dataLayer ?? []).filter((e) => e.event === 'page_view').length);
+      await link.click();
+      await page.waitForURL(`**${target}`);
+      // page_view supplémentaire dans le même dataLayer (poussé par usePathname dans un effet) :
+      // navigation client, sans rechargement (un rechargement repartirait d'un dataLayer neuf).
+      const clientNav = await page
+        .waitForFunction(countPageViews, before, { timeout: 5000 })
+        .then(() => true, () => false);
+      check(`${name} : A → B en navigation client`, clientNav && target !== PATH, target);
+      // Document chargé après la redirection de /api/login (vraie navigation, pas une requête RSC).
+      const arrival = page.waitForResponse((r) => r.request().isNavigationRequest() && !r.url().includes('/api/login'));
+      await page.getByRole('link', { name: linkName }).click();
+      const landed = new URL((await arrival).url()).pathname;
+      check(`${name} : A → B → « ${linkName} » : retour sur B`, landed === target, `arrivée ${landed}, attendu ${target}`);
+      const sessionOk = await page
+        .getByRole('link', { name: expectedAfter })
+        .waitFor({ state: 'visible', timeout: 5000 })
+        .then(() => true, () => false);
+      check(`${name} : session à jour sur B (lien « ${expectedAfter} » affiché)`, sessionOk);
+    } finally {
+      await context.close();
+    }
+  };
+
+  try {
+    await sessionRoundTrip('anonyme', { linkName: 'Se connecter (client test)', expectedAfter: 'Se déconnecter' });
+    await sessionRoundTrip('C1', {
+      cookie: { name: 'customerId', value: 'C1' },
+      linkName: 'Se déconnecter',
+      expectedAfter: 'Se connecter (client test)',
+    });
+  } finally {
+    await browser.close();
+  }
+}
 process.exit(fail ? 1 : 0);
