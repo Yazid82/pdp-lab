@@ -7,13 +7,14 @@ Décisions (2026-12-11) :
 - Dépendances accordées : `@testing-library/react`, `@testing-library/user-event`, `jsdom`, `@axe-core/playwright`. Pas de MSW.
 - Cache : 404 en `no-store` ; redirection de slug en `public, s-maxage=60`.
 - `e2e/` reste figé ; les nouveaux e2e vont dans `tests/e2e/` avec leur propre config Playwright.
-- Chaque nouveau test est prouvé : casse volontaire → rouge, annulation → vert, `git diff` propre sur le code applicatif.
-Lots prévus (un par groupe, OK de l'utilisateur avant chacun, commit proposé à la fin) :
-1. Composants (vitest + Testing Library + jsdom) : `AddToCart`, `PriceBlock`, `CartCount`, `Gallery`, `MegaMenuToggle`.
+- Chaque nouveau test est prouvé : casse volontaire → rouge, annulation → vert, `git diff` propre (règle dans `docs/conventions.md`).
+- Lot 4 : option (a), le garde-fou démarre lui-même un serveur de test sur le port 3100.
+Lots (un par groupe, OK de l'utilisateur avant chacun, commit proposé à la fin) :
+1. **Fait** : composants (vitest + Testing Library + jsdom), 17 tests sur `AddToCart`, `PriceBlock`, `CartCount`, `Gallery` et `MegaMenuToggle` ; 14 casses, toutes vues rouges ; `npm run check` OK (70 tests).
 2. Parcours (`tests/e2e/`) : fiche A → recommandation B → Retour.
 3. Accessibilité (`@axe-core/playwright`) et clavier.
 4. `measure` devient un garde-fou (seuil 128 kB, fuites, code de sortie) dans `npm run check`.
 5. Cache-Control des 404 et des redirections de slug.
 
 À surveiller : pas de `Vary: Cookie` (CDN) ; `/api/login` ne contrôle pas `back` (S6) ; `lib/http.ts` construit l'URL depuis `Host` (S1) ; vignettes de galerie sans nom accessible (audit R10).
-Prochaine étape : lot 1 (composants), sur OK de l'utilisateur.
+Prochaine étape : lot 2 (parcours), sur OK de l'utilisateur.

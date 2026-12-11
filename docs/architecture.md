@@ -26,6 +26,7 @@
   - Dans un bloc plat, une règle redéfinie remplace la précédente : chaque bloc répète donc l'interdiction de `lib/http`. Le motif `**/server` bloque aussi `next/server` et `react-dom/server` dans `components/` et `domain/`, et c'est voulu.
   - L'ancien code (`pages/`, `components/`, `lib/`) n'a que des warnings (`any`, `<a>`) : on ne le corrige pas avant la bascule.
 - `vitest.config.ts` : tests unitaires `{app,features,shared}/**/*.test.ts(x)`, en environnement node, avec l'alias `@/`. `server-only` est remplacé par `vitest.server-only.ts`, un module vide (le paquet n'est pas installé, H9), pour que les fichiers serveur restent testables.
+- Tests composant (depuis le lot 1 des tests, 2026-12-11, nouvelle forme) : `*.test.tsx` à côté du composant (`features/product/components/`, `shared/ui/`), avec `// @vitest-environment jsdom` en tête de fichier, donc les autres tests restent en node. Ils utilisent Testing Library (`@testing-library/react`, `user-event`), le vrai store (`makeStore()` dans un `Provider`), et une server action factice passée en prop (pas de MSW). Un Server Component asynchrone (`PriceBlock`) est d'abord attendu (`await PriceBlock(props)`), puis monté. `vitest.config.ts` transforme le JSX avec `oxc: { jsx: { runtime: 'automatic' } }`, parce que tsconfig garde `jsx: preserve` pour Next.
 
 ## Filets e2e (Playwright)
 - `playwright.config.ts` : projets `filets` (`e2e/`, sauf `after-migration/`) et `after-migration`. Scripts `npm run e2e` et `npm run e2e:after`.

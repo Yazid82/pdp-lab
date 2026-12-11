@@ -35,6 +35,7 @@
 - On ne simule pas le domaine : on teste les vraies fonctions.
 - Unitaires à côté du fichier (Foo.test.ts) ; filets Playwright dans e2e/.
 - Les filets e2e ne se modifient jamais pendant la migration.
+- Chaque nouveau test est prouvé : on casse volontairement le comportement qu'il vérifie, on le voit échouer, on annule la casse, on le voit repasser, puis `git diff` confirme que le code applicatif est revenu à l'identique. Chaque test doit avoir été vu rouge au moins une fois.
 
 ## Store Redux
 - Le store, ses reducers et ses sélecteurs ne changent pas pendant la migration.
