@@ -45,3 +45,10 @@ Cible : App Router, Server Components par défaut, features/product/{domain,serv
 - [Décision, 2026-12-10] Le 404 de la nouvelle page (code hors schéma ou produit inconnu) est décidé par `middleware.ts`, avant le rendu : il valide les paramètres (`parseProductParams`) et vérifie l'existence du produit (`getProduct`), puis réécrit vers `/fr/produit-next/introuvable` avec le statut 404.
 - Raison : avec Next 15.5.29, `notFound()` appelé depuis une page dynamique répond bien 404, mais le HTML est le rendu de secours `<html id="__next_error__">` au body vide ; le contenu de `not-found.tsx` n'arrive que dans le payload RSC, donc après le JS (`app-render.js:1402`). Diagnostic sur 4 variantes : `not-found.tsx` du segment, `not-found.tsx` minimal sans store ni traduction, `app/not-found.tsx` à la racine, aucun `loading.tsx` ni `Suspense` ; aucune erreur dans les logs du serveur. Le filet STAT-2 exige le h1 dans le HTML brut.
 - Coût accepté : une lecture produit de plus par requête (middleware, puis page). `page.tsx` garde `notFound()` en filet de sécurité, et la redirection de slug (STAT-3) reste dans la page.
+
+## Header et Footer de App Router (depuis L10)
+- `app/fr/produit-next/layout.tsx` : layout de la route temporaire, `Header` + page + `Footer`. La page `introuvable` (D13) l'utilise aussi.
+- `shared/ui/` (nouvelle forme) : `Header.tsx` et `Footer.tsx` (Server Components, `server-only`), `menu.server.ts` (`server-only` ; extrait 8 × 5 liens pour le méga-menu et 6 × 4 pour le footer, `{id, label, url}` seulement), `MegaMenuToggle.tsx` (îlot, props `label` et `children` = la `nav` rendue côté serveur, masquée par `hidden`).
+- Le nom du client vient de `getCustomer()` (sans `account`), donc seulement dans une réponse `private` (CACHE-6, SEC-4). Le compteur panier est un libellé statique « Panier » jusqu'à L11.
+- Liens vers `/` (pages/) : `prefetch={false}`, car le prefetch RSC d'une page de pages/ ne se termine jamais (networkidle bloqué, vu en L9).
+- Écart connu : les liens de connexion et de déconnexion n'ont pas de paramètre `back` (un layout ne connaît pas le chemin courant) ; `/api/login` renvoie donc vers `/`.
