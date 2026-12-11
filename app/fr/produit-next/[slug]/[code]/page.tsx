@@ -4,7 +4,10 @@ import { notFound, redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { parseProductParams } from '@/features/product/server/params';
-import { getPrice, getProduct } from '@/features/product/server/product';
+import { getMedias, getPrice, getProduct, getRecommendations } from '@/features/product/server/product';
+import Gallery from '@/features/product/components/Gallery';
+import Recommendations from '@/features/product/components/Recommendations';
+import RecommendationsSkeleton from '@/features/product/components/RecommendationsSkeleton';
 import { getT } from '@/shared/i18n/server';
 import { getCustomer } from '@/shared/session/server';
 import type { PriceView } from '@/features/product/domain/types';
@@ -41,7 +44,8 @@ export default async function ProductPage({ params }: Props) {
   const parsed = parseProductParams(await params);
   if (!parsed) notFound();
 
-  const [product, t] = await Promise.all([getProduct(parsed.code), getT()]);
+  // La galerie est au-dessus de la ligne de flottaison : ses médias sont lus en parallèle du produit.
+  const [product, t, medias] = await Promise.all([getProduct(parsed.code), getT(), getMedias(parsed.code)]);
   if (!product) notFound();
   if (parsed.slug !== product.slug) redirect(`/fr/produit-next/${product.slug}/${product.code}`); // STAT-3, D7, D10
 
@@ -56,7 +60,7 @@ export default async function ProductPage({ params }: Props) {
     <main className="container">
       <Breadcrumb homeLabel={t('common.home')} path={product.categoryPath} />
       <div className="pdp">
-        <div />
+        <Gallery medias={medias} />
         <div>
           <ProductHeading name={product.name} brand={product.brand} code={product.code} />
           <Suspense fallback={<PriceSkeleton />}>
@@ -66,6 +70,9 @@ export default async function ProductPage({ params }: Props) {
       </div>
       <Description title={t('product.description')} descriptions={product.descriptions} />
       <Attributes title={t('product.attributes')} attributes={product.attributes} />
+      <Suspense fallback={<RecommendationsSkeleton title={t('product.recommendations')} />}>
+        <Recommendations title={t('product.recommendations')} recommendations={getRecommendations(product.code)} />
+      </Suspense>
     </main>
   );
 }
