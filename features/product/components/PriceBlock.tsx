@@ -2,17 +2,25 @@ import { displayPrice, type PriceLabels } from '@/features/product/domain/price'
 import type { StockLabels } from '@/features/product/domain/stock';
 import type { PriceView } from '@/features/product/domain/types';
 import StockLabel from './StockLabel';
+import AddToCart, { type AddToCartAction, type AddToCartLabels } from './AddToCart';
 
 export type PriceBlockLabels = PriceLabels & StockLabels;
 
 type Props = {
+  code: string;
   /** Prix lu par la page (promesse non attendue, pour être streamé dans le Suspense). */
   price: Promise<PriceView | null>;
   labels: PriceBlockLabels;
+  /** Server action et libellés de l'îlot AddToCart. */
+  addToCart: AddToCartAction;
+  cartLabels: AddToCartLabels;
 };
 
-/** Bloc prix + stock. Server Component asynchrone, rendu dans le Suspense de la page. */
-export default async function PriceBlock({ price: pricePromise, labels }: Props) {
+/**
+ * Bloc prix + stock + ajout au panier. Server Component asynchrone, rendu dans le Suspense de la
+ * page. Le bouton reste désactivé si le prix est indisponible (spec §6).
+ */
+export default async function PriceBlock({ code, price: pricePromise, labels, addToCart, cartLabels }: Props) {
   const price = await pricePromise;
   return (
     <aside className="aside">
@@ -20,6 +28,7 @@ export default async function PriceBlock({ price: pricePromise, labels }: Props)
         {price && displayPrice(price, labels)}
       </div>
       {price && <StockLabel stock={price.stock} labels={labels} />}
+      <AddToCart code={code} action={addToCart} labels={cartLabels} disabled={!price} />
     </aside>
   );
 }

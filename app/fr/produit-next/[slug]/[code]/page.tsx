@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { parseProductParams } from '@/features/product/server/params';
+import { addToCart } from '@/features/product/server/actions';
 import { getMedias, getPrice, getProduct, getRecommendations } from '@/features/product/server/product';
 import Gallery from '@/features/product/components/Gallery';
 import Recommendations from '@/features/product/components/Recommendations';
@@ -55,6 +56,13 @@ export default async function ProductPage({ params }: Props) {
     inStock: t('product.stock'),
     outOfStock: t('product.outOfStock'),
   };
+  // « Quantité » et les messages d'erreur n'ont pas de clé dans data/translations-fr.json.
+  const cartLabels = {
+    quantity: 'Quantité',
+    submit: t('product.addToCart'),
+    notFound: 'Ce produit ne peut pas être ajouté au panier.',
+    network: 'L’ajout au panier a échoué. Vérifiez votre connexion et réessayez.',
+  };
 
   return (
     <main className="container">
@@ -64,7 +72,13 @@ export default async function ProductPage({ params }: Props) {
         <div>
           <ProductHeading name={product.name} brand={product.brand} code={product.code} />
           <Suspense fallback={<PriceSkeleton />}>
-            <PriceBlock price={priceFor(product.code)} labels={priceLabels} />
+            <PriceBlock
+              code={product.code}
+              price={priceFor(product.code)}
+              labels={priceLabels}
+              addToCart={addToCart}
+              cartLabels={cartLabels}
+            />
           </Suspense>
         </div>
       </div>
