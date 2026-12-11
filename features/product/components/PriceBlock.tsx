@@ -3,6 +3,7 @@ import type { StockLabels } from '@/features/product/domain/stock';
 import type { PriceView } from '@/features/product/domain/types';
 import StockLabel from './StockLabel';
 import AddToCart, { type AddToCartAction, type AddToCartLabels } from './AddToCart';
+import ProductLoadedTracker from './ProductLoadedTracker';
 
 export type PriceBlockLabels = PriceLabels & StockLabels;
 
@@ -28,6 +29,7 @@ export default async function PriceBlock({ code, price: pricePromise, labels, ad
         {price && displayPrice(price, labels)}
       </div>
       {price && <StockLabel stock={price.stock} labels={labels} />}
+      {price && <ProductLoadedTracker code={code} price={price.value} />}
       <AddToCart code={code} action={addToCart} labels={cartLabels} disabled={!price} />
     </aside>
   );

@@ -52,3 +52,9 @@ Cible : App Router, Server Components par défaut, features/product/{domain,serv
 - Le nom du client vient de `getCustomer()` (sans `account`), donc seulement dans une réponse `private` (CACHE-6, SEC-4). Le compteur panier est un libellé statique « Panier » jusqu'à L11.
 - Liens vers `/` (pages/) : `prefetch={false}`, car le prefetch RSC d'une page de pages/ ne se termine jamais (networkidle bloqué, vu en L9).
 - Écart connu : les liens de connexion et de déconnexion n'ont pas de paramètre `back` (un layout ne connaît pas le chemin courant) ; `/api/login` renvoie donc vers `/`.
+
+## Îlots, server action et tracking (L11 à L15)
+- Îlots (`'use client'`, spec §5) : `shared/ui/StoreProvider.tsx` (même store, `getOrCreateStore()` sans préchargement : H4 vérifiée, `lib/store.ts` inchangé), `shared/ui/CartCount.tsx` (libellé seul au rendu serveur et à l'hydratation, puis cookie lu au montage), `shared/ui/MegaMenuToggle.tsx`, `features/product/components/Gallery.tsx` (`{url, alt}[]`), `AddToCart.tsx` (`code`, `action`, `labels`, `disabled`), `ProductLoadedTracker.tsx` (`code`, `price`), `shared/ui/PageViewTracker.tsx` (sans props).
+- `features/product/server/actions.ts` (`'use server'` + `server-only`) : `addToCart(input: unknown)`, validation zod (`cartSchema.ts` : schéma, messages de champ, revalidation du cookie `cartCount`), réponse `{ok, count}` ou `VALIDATION` / `NOT_FOUND`, jamais d'exception. La page importe l'action et la passe en prop à `PriceBlock` puis `AddToCart` : `components/` n'importe pas `server/` (ARCH-1). Le type de réponse est donc redéclaré dans `AddToCart.tsx`.
+- `shared/tracking.ts` : `push` seulement. `page_view` vient de `usePathname` (layout), `product_loaded` est rendu dans le Suspense du prix, une fois par affichage, `add_to_cart` après un ajout réussi.
+- Streaming : le fallback d'un Suspense ne porte jamais le `data-testid` de son contenu (le squelette et le contenu coexistent un instant ; sélecteur unique, vu en L9).
