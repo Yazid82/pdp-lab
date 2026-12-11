@@ -5,7 +5,10 @@ import type { CategoryLink } from '@/features/product/domain/types';
 export default function Breadcrumb({ homeLabel, path }: { homeLabel: string; path: CategoryLink[] }) {
   return (
     <nav className="breadcrumb">
-      <Link href="/">{homeLabel}</Link>
+      {/* Pas de préchargement : "/" est une page de pages/, son prefetch RSC ne se termine jamais. */}
+      <Link href="/" prefetch={false}>
+        {homeLabel}
+      </Link>
       {path.map((c, i) => (
         <span key={i}>
           {' › '}

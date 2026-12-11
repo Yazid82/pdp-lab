@@ -2,12 +2,14 @@ import 'server-only';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { connection } from 'next/server';
-import { parseProductParams } from '@/features/product/server/params';
 import { Suspense } from 'react';
+import { parseProductParams } from '@/features/product/server/params';
 import { getPrice, getProduct } from '@/features/product/server/product';
+import { getT } from '@/shared/i18n/server';
+import { getCustomer } from '@/shared/session/server';
+import type { PriceView } from '@/features/product/domain/types';
 import PriceBlock from '@/features/product/components/PriceBlock';
 import PriceSkeleton from '@/features/product/components/PriceSkeleton';
-import { getT } from '@/shared/i18n/server';
 import Breadcrumb from '@/features/product/components/Breadcrumb';
 import ProductHeading from '@/features/product/components/ProductHeading';
 import Description from '@/features/product/components/Description';
@@ -19,6 +21,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const parsed = parseProductParams(await params);
   const product = parsed ? await getProduct(parsed.code) : null;
   return product ? { title: `${product.name} — PDP Lab` } : {};
+}
+
+/**
+ * Prix du visiteur : public en anonyme, personnalisé pour le client du cookie (FONC-3, FONC-4).
+ * Non attendu par la page : il est streamé dans le Suspense du prix. Seul un client connecté reçoit
+ * un prix personnalisé, et sa réponse est `private, no-store` (middleware, CACHE-3, CACHE-5).
+ */
+async function priceFor(code: string): Promise<PriceView | null> {
+  const customer = await getCustomer();
+  return getPrice(code, customer?.id ?? null);
 }
 
 // Route temporaire de la PDP. Rendu dynamique à chaque requête ; le Cache-Control et le 404 sont
@@ -48,7 +60,7 @@ export default async function ProductPage({ params }: Props) {
         <div>
           <ProductHeading name={product.name} brand={product.brand} code={product.code} />
           <Suspense fallback={<PriceSkeleton />}>
-            <PriceBlock price={getPrice(product.code, null)} labels={priceLabels} />
+            <PriceBlock price={priceFor(product.code)} labels={priceLabels} />
           </Suspense>
         </div>
       </div>
