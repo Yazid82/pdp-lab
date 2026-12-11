@@ -1,19 +1,20 @@
 import 'server-only';
 import Link from 'next/link';
+import { headers } from 'next/headers';
+import { loginHref, PATHNAME_HEADER } from '@/shared/http/backPath';
 import { getT } from '@/shared/i18n/server';
 import { getCustomer } from '@/shared/session/server';
 import { getMegaMenu } from './menu.server';
 import MegaMenuToggle from './MegaMenuToggle';
 import CartCount from './CartCount';
 
-/**
+/*
  * Connexion simulée (R4) : une route API, pas une page. Il faut une vraie navigation (le cookie est
- * posé puis l'API redirige), donc un <a> et non un <Link>. L'URL est construite ici parce que la
- * règle no-html-link-for-pages prend `/api/login` pour une page de pages/.
+ * posé puis l'API redirige), donc un <a> et non un <Link>. L'URL est construite par loginHref parce
+ * que la règle no-html-link-for-pages prend `/api/login` pour une page de pages/. Le paramètre `back`
+ * ramène sur la page en cours (L16) : le layout ne connaît pas le chemin, middleware.ts le transmet
+ * dans un en-tête de requête.
  */
-function loginUrl(query: string): string {
-  return `/api/login?${query}`;
-}
 
 /**
  * Header de App Router (D3), Server Component. Le nom du client est lu côté serveur : seule une
@@ -21,7 +22,8 @@ function loginUrl(query: string): string {
  * reste pour pages/ jusqu'à la bascule.
  */
 export default async function Header() {
-  const [t, customer, menu] = await Promise.all([getT(), getCustomer(), getMegaMenu()]);
+  const [t, customer, menu, requestHeaders] = await Promise.all([getT(), getCustomer(), getMegaMenu(), headers()]);
+  const back = requestHeaders.get(PATHNAME_HEADER);
   return (
     <header className="header">
       <div className="container header-row">
@@ -49,10 +51,10 @@ export default async function Header() {
         {customer ? (
           <span>
             {`${t('header.hello')} ${customer.name} · `}
-            <a href={loginUrl('logout=1')}>{t('header.logout')}</a>
+            <a href={loginHref('logout=1', back)}>{t('header.logout')}</a>
           </span>
         ) : (
-          <a href={loginUrl('customer=C1')}>{t('header.login')}</a>
+          <a href={loginHref('customer=C1', back)}>{t('header.login')}</a>
         )}
         {/* Compteur panier : îlot, libellé seul côté serveur, nombre lu du cookie après l'hydratation (D2). */}
         <CartCount label={t('header.cart')} />

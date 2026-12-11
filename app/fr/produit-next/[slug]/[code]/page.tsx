@@ -56,12 +56,11 @@ export default async function ProductPage({ params }: Props) {
     inStock: t('product.stock'),
     outOfStock: t('product.outOfStock'),
   };
-  // « Quantité » et les messages d'erreur n'ont pas de clé dans data/translations-fr.json.
   const cartLabels = {
-    quantity: 'Quantité',
+    quantity: t('product.quantity'),
     submit: t('product.addToCart'),
-    notFound: 'Ce produit ne peut pas être ajouté au panier.',
-    network: 'L’ajout au panier a échoué. Vérifiez votre connexion et réessayez.',
+    notFound: t('cart.error.notFound'),
+    network: t('cart.error.network'),
   };
 
   return (
@@ -71,7 +70,7 @@ export default async function ProductPage({ params }: Props) {
         <Gallery medias={medias} />
         <div>
           <ProductHeading name={product.name} brand={product.brand} code={product.code} />
-          <Suspense fallback={<PriceSkeleton />}>
+          <Suspense fallback={<PriceSkeleton labels={cartLabels} />}>
             <PriceBlock
               code={product.code}
               price={priceFor(product.code)}

@@ -2,13 +2,15 @@ import 'server-only';
 import { z } from 'zod';
 import { productCodeSchema } from './params';
 
-// Messages de champ renvoyés à l'UI (ACT-5). Aucune clé de traduction n'existe pour eux dans
-// data/translations-fr.json : ils restent ici, et jamais le message zod brut (ACT-4).
-export const CART_MESSAGES = {
-  qty: 'La quantité doit être un nombre entier entre 1 et 999.',
-  code: 'Code produit invalide.',
-  form: 'Requête invalide.',
+// Clés de traduction des messages de champ renvoyés à l'UI (ACT-5) : le message traduit, jamais le
+// message zod brut (ACT-4).
+export const CART_MESSAGE_KEYS = {
+  qty: 'cart.error.qty',
+  code: 'cart.error.code',
+  form: 'cart.error.form',
 } as const;
+
+type FieldKey = keyof typeof CART_MESSAGE_KEYS;
 
 /** Entrée de la server action addToCart (spec §4). */
 export const addToCartSchema = z.object({
@@ -32,13 +34,16 @@ export function parseCartCount(raw: string | undefined): number {
   return parsed.success ? parsed.data : 0;
 }
 
-/** Un message par champ, avec le chemin zod du champ joint par des points [Conv]. */
-export function toFieldErrors(error: z.ZodError): Record<string, string> {
+/**
+ * Un message par champ, avec le chemin zod du champ joint par des points [Conv]. `t` traduit les clés
+ * de CART_MESSAGE_KEYS (getT côté serveur).
+ */
+export function toFieldErrors(error: z.ZodError, t: (key: string) => string): Record<string, string> {
   const fieldErrors: Record<string, string> = {};
   for (const issue of error.issues) {
     const path = issue.path.join('.');
-    const key = path === 'qty' || path === 'code' ? path : 'form';
-    fieldErrors[key] ??= CART_MESSAGES[key];
+    const key: FieldKey = path === 'qty' || path === 'code' ? path : 'form';
+    fieldErrors[key] ??= t(CART_MESSAGE_KEYS[key]);
   }
   return fieldErrors;
 }

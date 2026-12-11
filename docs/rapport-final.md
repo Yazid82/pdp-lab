@@ -53,13 +53,32 @@ Les données envoyées au client passent de 640,2 Ko à 32,6 Ko (−95 %), sous 
 | ARCH-6 | ✅ | grep `any` / `@ts-ignore` / `eslint-disable` vide dans le nouveau code ; build strict |
 | ARCH-7, 8 | ✅ | vitest |
 
+## Lot L16 (après le rapport, 2026-12-11)
+
+Trois écarts du premier rapport, corrigés hors des 15 lots de la spec :
+
+| Écart | Correction | Preuve |
+|---|---|---|
+| §6 « Prix en attente : bouton panier désactivé » | `PriceSkeleton` affiche le formulaire, champ et bouton `disabled` | contrôle HTTP (C1) : le fallback streamé contient `<button type="submit" disabled="">Ajouter au panier</button>` |
+| Retour après connexion / déconnexion | `back` = chemin demandé (en-tête posé par le middleware), chemin local seulement | `backPath.test.ts` ; contrôle HTTP anonyme, C1, 404 ; `/api/login?…&back=` → 302 vers la PDP ; en-tête client forgé écrasé |
+| « Quantité » et messages d'erreur en dur | clés `product.quantity`, `cart.error.*` ; l'action traduit ses `fieldErrors` | `actions.test.ts` (messages = traductions) ; filets ACT-5 et FONC-6 verts |
+
+Vérifications : `npm run lint` 0 erreur (31 warnings, inchangé), `npm test` 53 tests sur 8 fichiers, `npm run build` OK, `e2e:new` 28/28, `e2e:after` (nouvelle page) 15/15, `e2e` (ancienne page) 28/28. `measure` (port 3100) : payload RSC 33,1 Ko anonyme, 33,2 Ko C1 et C2 (+0,5 Ko), aucune fuite, TTFB ≈ 256 ms.
+
+Le bouton désactivé n'est couvert par aucun des 50 critères du §3 : c'est un état du §6 sans critère ni filet. Il est vérifié par un contrôle HTTP (`scripts/check-l16.mjs`), pas par un filet. La spec et `lots.md` ne sont pas modifiés (fichiers protégés) : un critère dédié reste à ajouter si on veut le garder sous filet.
+
 ## Écarts et risques restants
-- §6 : le squelette du prix n'a pas de bouton panier désactivé pendant le streaming (le bouton est rendu dans le Suspense).
-- Liens connexion et déconnexion sans paramètre `back` : on revient à `/`.
-- Libellés « Quantité » et messages d'erreur en dur, sans clé de traduction ; `<img>` au lieu de `next/image`.
-- Pas de `Vary: Cookie` : un CDN doit contourner son cache quand `customerId` est présent.
+- `<img>` au lieu de `next/image`.
+- Pas de `Vary: Cookie` (voir « À retenir »).
+- `/api/login` redirige vers `back` sans le vérifier (redirection ouverte dans `pages/api`, à corriger à la bascule) ; la nouvelle page ne lui passe qu'un chemin local.
 - Deux lectures produit par requête (middleware D13 + page).
 - Risques acceptés R2 à R6 de la spec, en particulier R2 (`pages/api/*` expose encore `supplierCost` jusqu'à la bascule, D11).
+
+## À retenir
+- **La réponse publique ne varie pas selon le cookie.** Sans `customerId`, la page est la même pour tous les visiteurs : pas de prix personnalisé, pas de nom, pas de compteur panier (lu après l'hydratation), et `Cache-Control: public`. Avec `customerId`, la réponse est `private, no-store`. Mais l'en-tête `Vary` ne contient pas `Cookie` : un cache partagé ne distingue donc pas les deux cas par lui-même.
+- **Un CDN devant le site doit ignorer son cache quand `customerId` est présent** : pas de lecture ni d'écriture en cache pour ces requêtes (règle de contournement sur le cookie, configuration hors du dépôt). Sinon, un client connecté peut recevoir la page publique (prix public au lieu du sien), et un `private` mal respecté peut exposer le prix d'un client à un autre.
+
+- **Le bouton désactivé pendant le chargement du prix n'a ni critère ni filet.** C'est un état du §6 de la spec, vérifié seulement par `scripts/check-l16.mjs` (contrôle HTTP lancé à la main, serveur de test requis). À ajouter (critère dans la spec et filet e2e) si la page est reprise.
 
 ## Suite (hors mission)
 Bascule : servir `/fr/produit/…` depuis `app/`, supprimer l'ancienne page, `pages/api/*` (S3, S5, S6, D11) et le store inutilisé, remettre les liens internes (D7), puis relancer `npm run e2e` sur l'URL finale.

@@ -28,6 +28,15 @@ describe('addToCart : validation (ACT-1)', () => {
     expect(setCalls).toEqual([]);
   });
 
+  it('renvoie les messages traduits (clés cart.error.*, L16)', async () => {
+    const translations = (await import('@/data/translations-fr.json')).default as Record<string, string>;
+    expect(await addToCart({ code: '<script>', qty: 0 })).toEqual({
+      ok: false,
+      error: 'VALIDATION',
+      fieldErrors: { qty: translations['cart.error.qty'], code: translations['cart.error.code'] },
+    });
+  });
+
   it('refuse une entrée qui n’est pas un objet', async () => {
     const result = await addToCart('nope');
     expect(result).toMatchObject({ ok: false, error: 'VALIDATION' });

@@ -2,6 +2,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { isSellable } from '@/features/product/domain/sellable';
+import { getT } from '@/shared/i18n/server';
 import { getProduct } from './product';
 import { addToCartSchema, parseCartCount, toFieldErrors, type AddToCartResult } from './cartSchema';
 
@@ -16,7 +17,10 @@ import { addToCartSchema, parseCartCount, toFieldErrors, type AddToCartResult } 
 export async function addToCart(input: unknown): Promise<AddToCartResult> {
   try {
     const parsed = addToCartSchema.safeParse(input);
-    if (!parsed.success) return { ok: false, error: 'VALIDATION', fieldErrors: toFieldErrors(parsed.error) };
+    if (!parsed.success) {
+      // Messages traduits côté serveur (L16) ; les traductions ne sont lues qu'en cas d'erreur.
+      return { ok: false, error: 'VALIDATION', fieldErrors: toFieldErrors(parsed.error, await getT()) };
+    }
     const { code, qty } = parsed.data;
 
     const product = await getProduct(code);

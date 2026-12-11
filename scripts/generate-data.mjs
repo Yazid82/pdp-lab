@@ -19,6 +19,11 @@ Object.assign(translations, {
   'product.yourPrice': 'Votre prix client', 'product.reference': 'Réf.', 'header.cart': 'Panier',
   'header.login': 'Se connecter (client test)', 'header.logout': 'Se déconnecter', 'header.hello': 'Bonjour',
   'footer.legal': 'Mentions légales', 'common.home': 'Accueil',
+  'product.quantity': 'Quantité',
+  'cart.error.qty': 'La quantité doit être un nombre entier entre 1 et 999.',
+  'cart.error.code': 'Code produit invalide.', 'cart.error.form': 'Requête invalide.',
+  'cart.error.notFound': 'Ce produit ne peut pas être ajouté au panier.',
+  'cart.error.network': 'L’ajout au panier a échoué. Vérifiez votre connexion et réessayez.',
 });
 writeFileSync('data/translations-fr.json', JSON.stringify(translations));
 

@@ -11,6 +11,7 @@ Cible : App Router, Server Components par défaut, features/product/{domain,serv
 - Limite : la réponse porte `Vary: rsc, next-router-*`, mais pas `Cookie`. Un CDN devant le site doit contourner son cache quand le cookie `customerId` est présent (configuration hors du dépôt).
 
 ## Outillage qualité (depuis L2)
+- `scripts/check-l16.mjs` (depuis L16) : contrôle HTTP lancé à la main contre le serveur de test (port 3100) : squelette du prix désactivé (§6, sans critère ni filet), paramètre `back`, libellés traduits. Ce n'est pas un filet.
 - `npm run check` = `lint` + `test` + `build`. Les dépendances sont celles de D5 : zod, eslint 9, eslint-config-next 15.5.29 et vitest.
 - `eslint.config.mjs` (flat config, `next/core-web-vitals` + `next/typescript` via FlatCompat). Les frontières s'appliquent au code migré (`app/`, `features/`, `shared/`, `middleware.ts`) :
   - ARCH-6 : `no-explicit-any` et `ban-ts-comment` en erreur ;
@@ -51,10 +52,15 @@ Cible : App Router, Server Components par défaut, features/product/{domain,serv
 - `shared/ui/` (nouvelle forme) : `Header.tsx` et `Footer.tsx` (Server Components, `server-only`), `menu.server.ts` (`server-only` ; extrait 8 × 5 liens pour le méga-menu et 6 × 4 pour le footer, `{id, label, url}` seulement), `MegaMenuToggle.tsx` (îlot, props `label` et `children` = la `nav` rendue côté serveur, masquée par `hidden`).
 - Le nom du client vient de `getCustomer()` (sans `account`), donc seulement dans une réponse `private` (CACHE-6, SEC-4). Le compteur panier est un libellé statique « Panier » jusqu'à L11.
 - Liens vers `/` (pages/) : `prefetch={false}`, car le prefetch RSC d'une page de pages/ ne se termine jamais (networkidle bloqué, vu en L9).
-- Écart connu : les liens de connexion et de déconnexion n'ont pas de paramètre `back` (un layout ne connaît pas le chemin courant) ; `/api/login` renvoie donc vers `/`.
+- Retour après connexion (depuis L16) : `middleware.ts` recopie le chemin demandé dans l'en-tête de requête `x-pdp-pathname` (toujours réécrit : une valeur envoyée par le client est écrasée), et le Header le lit par `headers()`. `shared/http/backPath.ts` (fonctions pures, testées) n'accepte qu'un chemin local (`/…`, ni `//` ni `/\`), sinon `/` : `/api/login` redirige vers `back` sans le vérifier. Pas d'îlot : la liste du §5 reste inchangée (ARCH-5). Limite : le layout n'est pas rejoué lors d'une navigation client ; aucune n'existe aujourd'hui entre deux pages de `produit-next` (D7).
 
 ## Îlots, server action et tracking (L11 à L15)
 - Îlots (`'use client'`, spec §5) : `shared/ui/StoreProvider.tsx` (même store, `getOrCreateStore()` sans préchargement : H4 vérifiée, `lib/store.ts` inchangé), `shared/ui/CartCount.tsx` (libellé seul au rendu serveur et à l'hydratation, puis cookie lu au montage), `shared/ui/MegaMenuToggle.tsx`, `features/product/components/Gallery.tsx` (`{url, alt}[]`), `AddToCart.tsx` (`code`, `action`, `labels`, `disabled`), `ProductLoadedTracker.tsx` (`code`, `price`), `shared/ui/PageViewTracker.tsx` (sans props).
 - `features/product/server/actions.ts` (`'use server'` + `server-only`) : `addToCart(input: unknown)`, validation zod (`cartSchema.ts` : schéma, messages de champ, revalidation du cookie `cartCount`), réponse `{ok, count}` ou `VALIDATION` / `NOT_FOUND`, jamais d'exception. La page importe l'action et la passe en prop à `PriceBlock` puis `AddToCart` : `components/` n'importe pas `server/` (ARCH-1). Le type de réponse est donc redéclaré dans `AddToCart.tsx`.
 - `shared/tracking.ts` : `push` seulement. `page_view` vient de `usePathname` (layout), `product_loaded` est rendu dans le Suspense du prix, une fois par affichage, `add_to_cart` après un ajout réussi.
 - Streaming : le fallback d'un Suspense ne porte jamais le `data-testid` de son contenu (le squelette et le contenu coexistent un instant ; sélecteur unique, vu en L9).
+- Squelette du prix (depuis L16, spec §6) : `PriceSkeleton` (Server Component) affiche le formulaire d'ajout avec champ et bouton désactivés, même structure que `AddToCart`, sans îlot dans le fallback. Libellés : ceux de `AddToCart`.
+
+## Traductions du panier (L16)
+- Clés ajoutées au faux backend, dans `scripts/generate-data.mjs` puis `data/translations-fr.json` régénéré (seul ce fichier change) : `product.quantity`, `cart.error.{qty,code,form,notFound,network}`.
+- La server action traduit ses messages de champ côté serveur (`toFieldErrors(error, t)`, clés dans `CART_MESSAGE_KEYS`) ; les traductions ne sont lues qu'en cas d'erreur de validation. Les messages globaux (`notFound`, `network`) arrivent à l'îlot en props (`labels`).

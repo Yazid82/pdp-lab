@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { cacheControlFor } from '@/shared/http/cacheControl';
+import { PATHNAME_HEADER } from '@/shared/http/backPath';
 import { parseProductParams } from '@/features/product/server/params';
 import { getProduct } from '@/features/product/server/product';
 
@@ -25,10 +26,14 @@ async function isUnknownProduct(pathname: string): Promise<boolean> {
 // D1 : Cache-Control selon la présence du cookie customerId.
 // D13 : le 404 est décidé ici, avant le rendu, pour que le HTML contienne la page « introuvable »
 // (notFound() depuis la page renvoie un HTML vide en Next 15.5.29, voir docs/architecture.md).
+// L16 : le chemin demandé est transmis au rendu dans un en-tête de requête, toujours réécrit ici
+// (une valeur envoyée par le client est écrasée). Le Header en fait le retour après connexion.
 export async function middleware(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  headers.set(PATHNAME_HEADER, request.nextUrl.pathname);
   const response = (await isUnknownProduct(request.nextUrl.pathname))
-    ? NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404 })
-    : NextResponse.next();
+    ? NextResponse.rewrite(new URL(NOT_FOUND_PATH, request.url), { status: 404, request: { headers } })
+    : NextResponse.next({ request: { headers } });
   response.headers.set('Cache-Control', cacheControlFor(request.cookies.get('customerId')?.value));
   return response;
 }
