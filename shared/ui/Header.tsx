@@ -4,6 +4,7 @@ import { getT } from '@/shared/i18n/server';
 import { getCustomer } from '@/shared/session/server';
 import { getMegaMenu } from './menu.server';
 import MegaMenuToggle from './MegaMenuToggle';
+import CartCount from './CartCount';
 
 /**
  * Connexion simulée (R4) : une route API, pas une page. Il faut une vraie navigation (le cookie est
@@ -53,10 +54,8 @@ export default async function Header() {
         ) : (
           <a href={loginUrl('customer=C1')}>{t('header.login')}</a>
         )}
-        {/* Compteur panier : libellé seul côté serveur (D2) ; le nombre arrive avec l'îlot de L11. */}
-        <span className="cart" data-testid="cart-count">
-          {t('header.cart')}
-        </span>
+        {/* Compteur panier : îlot, libellé seul côté serveur, nombre lu du cookie après l'hydratation (D2). */}
+        <CartCount label={t('header.cart')} />
       </div>
     </header>
   );
