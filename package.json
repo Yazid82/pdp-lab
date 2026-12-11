@@ -12,7 +12,8 @@
     "e2e:after": "playwright test --project=after-migration",
     "lint": "eslint .",
     "test": "vitest run",
-    "check": "npm run lint && npm test && npm run build"
+    "check": "npm run lint && npm test && npm run build",
+    "e2e:tests": "playwright test -c parcours/parcours.config.ts"
   },
   "dependencies": {
     "next": "15.5.29",

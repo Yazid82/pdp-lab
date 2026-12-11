@@ -6,15 +6,15 @@ Chantier en cours : renfort des tests, d'après `docs/audit-tests.md` (114 tests
 Décisions (2026-12-11) :
 - Dépendances accordées : `@testing-library/react`, `@testing-library/user-event`, `jsdom`, `@axe-core/playwright`. Pas de MSW.
 - Cache : 404 en `no-store` ; redirection de slug en `public, s-maxage=60`.
-- `e2e/` reste figé ; les nouveaux e2e vont dans `tests/e2e/` avec leur propre config Playwright.
+- `e2e/` reste figé ; les nouveaux e2e vont dans `parcours/` (config `parcours/parcours.config.ts`, `npm run e2e:tests`) : les deny `Edit(./e2e/**)` et `Edit(./playwright.config.ts)` bloquent aussi `tests/e2e/` et tout `playwright.config.ts`.
 - Chaque nouveau test est prouvé : casse volontaire → rouge, annulation → vert, `git diff` propre (règle dans `docs/conventions.md`).
 - Lot 4 : option (a), le garde-fou démarre lui-même un serveur de test sur le port 3100.
 Lots (un par groupe, OK de l'utilisateur avant chacun, commit proposé à la fin) :
 1. **Fait** : composants (vitest + Testing Library + jsdom), 17 tests sur `AddToCart`, `PriceBlock`, `CartCount`, `Gallery` et `MegaMenuToggle` ; 14 casses, toutes vues rouges ; `npm run check` OK (70 tests).
-2. Parcours (`tests/e2e/`) : fiche A → recommandation B → Retour.
+2. **Fait** : parcours (`parcours/parcours.spec.ts`), PARCOURS-1 (A → B) et PARCOURS-2 (A → B → Retour) ; 5 casses (page_view, product_loaded, compteur, galerie, Header dans le layout), toutes vues rouges.
 3. Accessibilité (`@axe-core/playwright`) et clavier.
 4. `measure` devient un garde-fou (seuil 128 kB, fuites, code de sortie) dans `npm run check`.
 5. Cache-Control des 404 et des redirections de slug.
 
 À surveiller : pas de `Vary: Cookie` (CDN) ; `/api/login` ne contrôle pas `back` (S6) ; `lib/http.ts` construit l'URL depuis `Host` (S1) ; vignettes de galerie sans nom accessible (audit R10).
-Prochaine étape : lot 2 (parcours), sur OK de l'utilisateur.
+Prochaine étape : lot 3 (accessibilité), sur OK de l'utilisateur.

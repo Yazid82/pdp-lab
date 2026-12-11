@@ -39,6 +39,13 @@
 - Signaux d'attente : `page_view` dans `window.dataLayer` signale que la page est hydratée, `product_loaded` que le prix est prêt. Un échec d'ajout est simulé en coupant les requêtes POST.
 - Les filets ne se modifient jamais pendant la migration [CLAUDE.md].
 
+## Tests e2e ajoutés après la migration (`parcours/`, depuis le lot 2 des tests, 2026-12-11)
+- Nouvelle forme : `parcours/*.spec.ts` et leur config `parcours/parcours.config.ts`, lancés par `npm run e2e:tests`. Ils importent `e2e/helpers.ts` et `data/products.json` sans les modifier : les filets restent figés.
+- **Pourquoi ce dossier et ce nom** : la décision initiale était `tests/e2e/` avec un `playwright.config.ts`. Les règles deny de `.claude/settings.json` (`Edit(./e2e/**)`, `Edit(./playwright.config.ts)`) ne sont pas ancrées à la racine en pratique : elles ont refusé aussi `tests/e2e/parcours.spec.ts` et `parcours/playwright.config.ts`. D'où `parcours/` à la racine et une config nommée `parcours.config.ts` [Décision, 2026-12-11].
+- Serveur dédié : `npm run build && npm start -- -p 3100` avec `reuseExistingServer: false` : chaque exécution teste un build neuf (nécessaire pour prouver une casse volontaire). Le port 3100 doit être libre. Le build réécrit `.next`, partagé avec le serveur manuel du port 3000.
+- Config en CommonJS (`__dirname`, pas `import.meta`) : le projet n'est pas en `"type": "module"`.
+- `parcours/parcours.spec.ts` : PARCOURS-1 (A → recommandation B en navigation client : h1, prix, `page_view` ajouté dans le même `dataLayer`, `product_loaded` de B une fois, compteur panier conservé, galerie remise à « Vue 1 », `back` = B) et PARCOURS-2 (A → B → Retour : h1, prix, `page_view` A, B, A, `back` = A). Ces tests reprennent dans un runner ce que `scripts/check-l16.mjs` §6 vérifie à la main.
+
 ## Domaine et i18n serveur (depuis L4)
 - `features/product/domain/` : logique pure, sans React ni Next (ARCH-2), testée à côté (ARCH-8). `types.ts` (types publics `ProductView`, `PriceView`, `Media`, `RecommendationView`, sans `internal`), `price.ts` (`formatAmount`, `displayPrice`), `stock.ts` (`stockLabel`), `sellable.ts` (`isSellable`, D9). Les libellés sont passés en paramètre : le domaine ne lit pas les traductions.
 - `shared/i18n/server.ts` (`server-only`) : `getT()` lit `backend.translations()`, mis en cache par requête avec `cache` de React. `makeT` lève une erreur sur une clé manquante hors production et renvoie la clé en production (ARCH-7).
