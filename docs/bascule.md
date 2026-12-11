@@ -2,7 +2,15 @@
 
 Date : 2026-12-11. Ce document prépare la bascule de `/fr/produit/…` vers `app/`. Rien n'est exécuté : aucun fichier n'est supprimé ni déplacé tant que l'utilisateur n'a pas donné son accord.
 
-Tags : **[Code]** constaté dans le dépôt · **[Spec]** écrit dans `README.md`, `CLAUDE.md`, `docs/specs/*` ou `docs/conventions.md` · **[Décision]** proposé ici, à valider · **[Hypothèse]** non vérifié, à confirmer pendant le lot.
+Tags : **[Code]** constaté dans le dépôt · **[Spec]** écrit dans `README.md`, `CLAUDE.md`, `docs/specs/*` ou `docs/conventions.md` · **[Décision]** proposé ici, à valider · **[Hypothèse]** non vérifié, à confirmer pendant le lot. **[Décision, 2026-12-11]** tranché par l'utilisateur.
+
+## Décisions
+
+| # | Décision | Conséquence | Tag |
+|---|---|---|---|
+| B1 | **Le store est conservé.** L'accueil (`pages/_app.tsx`, `pages/index.tsx`, `lib/initApp.ts`) en dépend. Sa suppression demandera d'abord de migrer l'accueil : c'est un chantier séparé, hors bascule. | L17b ne touche ni `lib/store.ts` ni ses slices. | [Décision, 2026-12-11] |
+| B2 | **Écart de la spec** : `docs/specs/migration-pdp.md` (§10) et `docs/specs/lots.md` (« Après la mission ») parlent d'un « store inutilisé ». C'est faux : l'accueil et `shared/ui/StoreProvider.tsx` / `CartCount.tsx` l'utilisent. La spec est protégée et n'est pas modifiée : l'écart est noté ici et dans `docs/progress.md`. | La consigne « supprimer le store » de la spec ne s'applique pas à la bascule. | [Décision, 2026-12-11] |
+| B3 | **Redirection `/fr/produit-next/*` → `/fr/produit/*`** : 307 (`permanent: false`) pendant l'observation, puis 308 (`permanent: true`) une fois la bascule confirmée. | L17a pose la 307 ; le passage à 308 est un petit changement séparé de `next.config.js`, fait après confirmation par l'utilisateur. | [Décision, 2026-12-11] |
 
 ---
 
@@ -42,7 +50,7 @@ Chaque lot est supervisé : l'agent s'arrête à la fin du lot, présente le dif
 - `middleware.ts` : `BASE = '/fr/produit'`, `NOT_FOUND_PATH = '/fr/produit/introuvable'`, `matcher: '/fr/produit/:path*'` [Code] (l. 7, 8 et 41 aujourd'hui sur `produit-next`). `introuvable` n'a qu'un segment et ne peut donc pas être pris pour une PDP, qui en a deux (`isUnknownProduct`) [Code].
 - `app/fr/produit/[slug]/[code]/page.tsx` : la redirection de slug (STAT-3) pointe vers `/fr/produit/${slug}/${code}` [Code] (l. 51 aujourd'hui). Cela met fin à la seconde moitié de D7 [Spec].
 - `features/product/server/params.ts` : commentaire de la l. 7 [Code].
-- `next.config.js` : ajout de `redirects()` pour `/fr/produit-next/:path*` vers `/fr/produit/:path*`, `permanent: false` (307) pendant l'observation [Décision]. Pourquoi garder l'URL temporaire :
+- `next.config.js` : ajout de `redirects()` pour `/fr/produit-next/:path*` vers `/fr/produit/:path*`, `permanent: false` (307) pendant l'observation, 308 une fois la bascule confirmée [Décision, 2026-12-11] (B3). Pourquoi garder l'URL temporaire :
   - `playwright.config.ts` démarre les filets en attendant `http://localhost:3100/fr/produit-next/x/G140804400` (`webServer.url`, l. 21) [Code]. Ce fichier est interdit en écriture à l'agent (deny de `.claude/settings.json`) [Code]. Playwright considère le serveur prêt sur une réponse 2xx ou 3xx, mais pas sur un 404 [Hypothèse] (comportement documenté par Playwright, à constater au premier `npm run e2e`) : la redirection garde les filets utilisables sans toucher la config.
   - Les liens ou favoris vers l'URL temporaire continuent de fonctionner [Décision].
   - Les redirections de `next.config.js` passent avant le middleware [Hypothèse] (ordre documenté par Next, à vérifier avec `measure` sur l'ancienne URL temporaire).
@@ -62,7 +70,7 @@ Chaque lot est supervisé : l'agent s'arrête à la fin du lot, présente le dif
 
 ### L17b : supprimer l'ancien code
 
-**Constat sur le store** : le store n'est **pas** inutilisé. `pages/_app.tsx` et la page d'accueil `pages/index.tsx` l'utilisent avec `lib/initApp.ts`, qui appelle `/api/user`, `/api/translations` et `/api/menu` [Code]. Côté `app/`, `shared/ui/StoreProvider.tsx` et `shared/ui/CartCount.tsx` l'importent aussi [Code]. Le supprimer demanderait de migrer l'accueil et de remplacer le compteur panier, ce qui sort du périmètre de la bascule (spec §10 : « autres pages (accueil, catégories) » hors périmètre) [Spec]. **Proposition** : on garde le store en L17b, et la phrase « store inutilisé » de la spec et de lots.md est corrigée dans le rapport [Décision, à valider].
+**Constat sur le store** : le store n'est **pas** inutilisé. `pages/_app.tsx` et la page d'accueil `pages/index.tsx` l'utilisent avec `lib/initApp.ts`, qui appelle `/api/user`, `/api/translations` et `/api/menu` [Code]. Côté `app/`, `shared/ui/StoreProvider.tsx` et `shared/ui/CartCount.tsx` l'importent aussi [Code]. Le supprimer demanderait de migrer l'accueil et de remplacer le compteur panier, ce qui sort du périmètre de la bascule (spec §10 : « autres pages (accueil, catégories) » hors périmètre) [Spec]. **On garde le store** (B1), et la mention « store inutilisé » de la spec est un écart (B2) [Décision, 2026-12-11].
 
 **Fichiers supprimés** (`git rm`)
 
@@ -70,7 +78,7 @@ Chaque lot est supervisé : l'agent s'arrête à la fin du lot, présente le dif
 - `components/NotFound.tsx` : seule l'ancienne page l'importe [Code] (`app/` utilise `features/product/components/NotFound`).
 - `pages/api/product.ts`, `pages/api/price.ts`, `pages/api/medias.ts`, `pages/api/recommendations.ts` : appelés seulement par l'ancienne page et ses composants [Code]. Leur suppression corrige S3 (`supplierCost` exposé) et clôt R2 [Spec] (D11).
 - `pages/api/cart.ts` : appelé seulement par `components/product/ProductAside.tsx` [Code]. L'ajout au panier passe par la server action [Code]. Sa suppression corrige S5 (quantité non validée) [Spec] (D11).
-- Les slices et actions du store propres à la PDP (`SET_PRICE`, `SET_RECOMMENDATIONS`, produit) restent pour l'instant : la convention « le store ne change pas pendant la migration » s'applique jusqu'à ce que l'utilisateur tranche [Spec] (conventions.md) [Décision].
+- Les slices et actions du store propres à la PDP (`SET_PRICE`, `SET_RECOMMENDATIONS`, produit) restent : le store n'est pas touché par la bascule (B1) [Décision, 2026-12-11] et ne change pas pendant la migration [Spec] (conventions.md).
 
 **Fichiers conservés**
 
@@ -172,8 +180,8 @@ Les fichiers `e2e/` ne changent pas [Spec] (CLAUDE.md, conventions.md). Seule la
 | Redirection ouverte via `/api/login?back=` | S6, hors périmètre | la nouvelle page ne passe que des chemins locaux (`safeBackPath`) ; à corriger dans un lot dédié | [Spec] (§10, R4) |
 | Une description HTML non assainie | R3 (D6) | inchangé par la bascule | [Spec] |
 | CSS global chargé deux fois | R6 : deux routeurs tant que l'accueil reste dans `pages/` | taille du HTML dans `measure` | [Spec] |
-| Le store est conservé | utilisé par l'accueil et `CartCount` | décision à prendre : migrer l'accueil, ou alléger les slices PDP | [Code] / [Décision] |
-| Des liens externes vers `/fr/produit-next/…` | URL temporaire déjà diffusée (tests, favoris) | réponses 307 ; garder la redirection tant qu'elle est appelée | [Hypothèse] |
+| Le store est conservé | utilisé par l'accueil et `CartCount` | suppression après migration de l'accueil, chantier séparé (B1) | [Code] / [Décision, 2026-12-11] |
+| Des liens externes vers `/fr/produit-next/…` | URL temporaire déjà diffusée (tests, favoris) | réponses 307, puis 308 après confirmation (B3) ; garder la redirection tant qu'elle est appelée | [Hypothèse] / [Décision, 2026-12-11] |
 | L'image principale n'est pas optimisée | `<img>` au lieu de `next/image`, P4 hors périmètre | LCP | [Code] (progress.md) / [Spec] (§10) |
 
 ---
