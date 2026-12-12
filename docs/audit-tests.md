@@ -1,8 +1,66 @@
 # Audit des tests
 
 Date : 2026-12-11 · État audité : `32cca70` (L18, après la bascule) · Audit en lecture seule : aucun test lancé, aucun fichier modifié hormis celui-ci.
+Mise à jour : 2026-12-12, pyramide finale après le renfort (section suivante) ; les §0 à §5 restent l'état audité.
 
 Sources : `features/**/*.test.ts`, `shared/**/*.test.ts`, `e2e/**`, `scripts/check-l16.mjs`, `scripts/measure.mjs`, `playwright.config.ts`, `vitest.config.ts`, `eslint.config.mjs`, `docs/specs/migration-pdp.md` (§3, §6), code de `app/`, `features/product/`, `shared/`, `middleware.ts`, `lib/backend.ts`.
+
+## Pyramide finale (2026-12-12, après les lots 1 à 7 du renfort, état `8b5da29`)
+
+Les §0 à §5 ci-dessous gardent l'état audité le 2026-12-11 (114 tests, en sablier). Cette section donne l'état à la clôture du renfort [Décision, 2026-12-12] : PERF-4 reste indicatif, ARCH-1 à 5 sont reportés. Mêmes conventions de classement (§0) : un `it.each` ou une boucle compte pour autant de cas. Comptes relevés avec `vitest --reporter=json` et `playwright --list`.
+
+### Nombre de tests par étage
+
+| Étage | vitest | `e2e/` | `after-migration/` | `parcours/` | `measure:gate` | `check-l16` (manuel) | Total | Audit initial |
+|---|---|---|---|---|---|---|---|---|
+| Domaine | 35 | | | | | | 35 | 25 |
+| Schéma | 9 | | | | | | 9 | 9 |
+| Composant | 19 | | | | | | **19** | 0 |
+| Intégration | 19 | 6 | 7 | | | 12 | 44 | 44 |
+| Bout en bout | | 14 | 2 | 10 | | 6 | 32 | 22 |
+| Transverse | 17 | 8 | 6 | 4 | 10 | | 45 | 14 |
+| **Total** | **99** | 28 | 15 | 14 | 10 | 18 | **184** | 114 |
+
+Détail des ajouts :
+- **Domaine** (+10) : `canonical.test.ts` 5 (slug canonique, `productPath`), `cacheControl.test.ts` +5 (404 et redirection, lot 5).
+- **Composant** (+19) : `AddToCart` 8, `CartCount` 5, `MegaMenuToggle` 2, `PriceBlock` 2, `Gallery` 1, `Recommendations` 1 (lots 1, 3 et 7).
+- **Bout en bout** (+10) : `parcours.spec.ts` 2 (PARCOURS-1 et 2), `accessibilite.spec.ts` 8 (axe sur 5 écrans, `nav` nommées, 2 parcours clavier).
+- **Transverse** (+31) : `cache.spec.ts` (`parcours/`) 4 (404 et redirection, anonyme et C1) ; `measure:gate` 10 contrôles (`.next/static`, puis payload, slices et fuites HTML en anonyme, C1 et C2) ; `scripts/measure-lib.test.ts` 17 (les signatures de PERF-3 suivent `lib/store.ts`).
+
+### La forme
+
+Ce n'est plus un sablier. L'étage composant est rempli, et 99 tests sur 184 (54 %) tournent dans vitest, sans serveur, en quelques secondes. Le haut reste épais : 67 tests demandent le serveur buildé (`e2e/`, `after-migration/`, `parcours/`, `measure:gate`), plus les 18 contrôles manuels de `check-l16`. Les filets `e2e/` sont figés : on ne peut pas descendre leurs cas d'un étage.
+
+Qui lance quoi : `npm run check` (lint, 99 tests vitest, build, `measure:gate`) ; `npm run e2e` (28), `npm run e2e:after` (15), `npm run e2e:tests` (14). `scripts/check-l16.mjs` reste manuel ; ses sections 6 et 7 sont reprises dans un runner par PARCOURS-1 et 2.
+
+### Ce que chaque étage attrape
+
+| Étage | Il attrape | Il ne voit pas |
+|---|---|---|
+| Domaine | Règles pures : prix affiché, libellé de stock, vendable en rupture (D9), `back` local seulement, politique de `Cache-Control` (page, 404, redirection), slug canonique et chemin d'une fiche, traductions. | Le câblage : qui appelle la règle, et avec quoi. |
+| Schéma | Paramètres d'URL et entrées de l'action refusés ou acceptés par zod. | Ce que la page fait d'un refus (404, message). |
+| Composant | États du §6 dans l'UI : prix indisponible, rupture avec bouton actif, envoi en cours (bouton désactivé, un seul appel au double clic), messages `NOT_FOUND`, `VALIDATION` et réseau, `aria-invalid` et `aria-describedby`, `SET_CART_COUNT` et `add_to_cart` au succès, aucun événement à l'échec ; compteur sans nombre au rendu serveur puis lu au montage ; `aria-expanded` et Échap du menu ; vignette → image principale ; liens des recommandations par `productPath`. | Le vrai serveur, la vraie server action, l'hydratation, le réseau. |
+| Intégration | Action + zod + backend réel (validation, `NOT_FOUND`, quantité, cookie panier) ; statuts HTTP (200, 404, redirection de slug), contenu du HTML initial, rendu sans JS. | Le comportement dans un navigateur avec JS. |
+| Bout en bout | Parcours réels : ajout au panier, galerie, menu, tracking au chargement ; navigation client A → B et Retour (h1, prix, `page_view`, `product_loaded` une fois, compteur conservé, galerie remise à « Vue 1 », `back`) ; erreurs du panier affichées ; axe WCAG A/AA sur la PDP anonyme et C1, le menu ouvert, l'erreur de champ et la 404 ; clavier et focus visible. | Les pannes du backend, le rendu visuel, la performance. |
+| Transverse | Cache (public en anonyme, privé connecté, 404 en `no-store`, redirection en `public, s-maxage=60`, isolation des clients) ; hydratation sans erreur ; fuites (HTML, réponses, `.next/static`) ; payload RSC < 128 kB ; aucune slice du store dans le payload ; une slice ajoutée ou une clé renommée dans `lib/store.ts` sans mise à jour des signatures. | PERF-4 (TTFB), les règles d'architecture (ARCH-1 à 5). |
+
+Chaque test ajouté pendant le renfort a été vu rouge sur une casse volontaire, puis vert une fois la casse annulée (`docs/conventions.md`).
+
+### Ce qui reste non couvert
+
+Critères de la spec sans test automatique (6) :
+- **PERF-4** (TTFB) : indicatif, affiché par `npm run measure`, sans seuil ni test [Décision, 2026-12-12].
+- **ARCH-1 à 5** : reportés [Décision, 2026-12-12]. ARCH-1 et 2 reposent sur les règles de lint (rejouées par `npm run check`, mais rien ne vérifie qu'un import interdit échoue encore) ; ARCH-3 à 5 sur une revue faite une fois. Risque R22 ouvert.
+
+Partiels, inchangés depuis l'audit : STAT-4 (« sans appel au backend »), FONC-14 (produit de référence seulement), SEC-2 (pas de test unitaire des DTO de `product.ts`), SEC-4 (`getCustomer` sans test unitaire), TRACK-1 et 2 au premier chargement (la navigation client est couverte par PARCOURS-1 et 2), ACT-3 (borne 999), ACT-4 (branche `catch`).
+
+État du §6 sans test : recommandations en attente sans décalage de mise en page (CLS).
+
+Risques du §3 encore ouverts : R3 (payload `RSC: 1` et son `Cache-Control`), R4 (307 de `/fr/produit-next/*`, seulement via `webServer.url`), R5 (backend en panne pendant le rendu, pas d'`error.tsx`, décision produit à prendre), R6 (`catch` de l'action), R8 et R9 (images externes, hors ligne), R14 (régression visuelle), R15 (CLS), R17 (`Vary: Cookie`, à décider côté CDN), R18 (encodage d'URL invalide), R19 en partie (le double clic est couvert, pas la saisie « abc »), R20 (`customerIdSchema`, `getCustomer`), R22 (configuration de lint ou de build).
+
+Risques fermés par le renfort : R1 et R2 (lot 2), R7 et R13 (lot 1), R10 à R12 (lots 1 et 3), R16 (lot 5), R21 (lots 4 et 6).
+
+Fiabilité (§4) : inchangée pour `e2e/` (filets figés, `networkidle` et attentes fixes). Les tests de `parcours/` attendent des signaux du `dataLayer` et testent un build neuf à chaque exécution (`reuseExistingServer: false`).
 
 ## 0. Conventions de classement
 
