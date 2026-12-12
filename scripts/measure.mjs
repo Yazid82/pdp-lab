@@ -1,7 +1,7 @@
 // Mesure ce que la page envoie au navigateur. Marche avant (Pages Router) et après (App Router).
 // Usage : npm run measure -- <url> [--cookie "customerId=C1"] [--runs 5]
 // Les mesures viennent de scripts/measure-lib.mjs, partagé avec le garde-fou (scripts/measure-gate.mjs).
-import { fetchPage, htmlLeaksOf, ko, nextDataOf, rscPayloadOf, staticLeaks } from './measure-lib.mjs';
+import { fetchPage, htmlLeaksOf, ko, nextDataOf, rscPayloadOf, staticLeaks, storeSlicesOf } from './measure-lib.mjs';
 
 const args = process.argv.slice(2);
 const url = args.find((a) => a.startsWith('http')) ?? 'http://localhost:3000/fr/produit/coffret-coupe-moteur-pompe-1/G140804400';
@@ -26,6 +26,11 @@ if (nextData) {
   }
 }
 if (rsc) console.log(`Payload RSC    ${ko(Buffer.byteLength(rsc))}`);
+if (rsc) {
+  // PERF-3 : aucune slice du store Redux ne doit partir dans le payload.
+  const slices = storeSlicesOf(rsc);
+  console.log(slices.length ? `⚠ Slices du store dans le payload : ${slices.join(', ')}` : '✓ Aucune slice du store dans le payload');
+}
 
 // SEC-1 : motifs cherchés dans le HTML (scripts compris).
 const found = htmlLeaksOf(html);

@@ -18,6 +18,39 @@ export const HTML_LEAKS = {
 /** SEC-3 (D12) : motifs cherchés dans .next/static, servi tel quel au navigateur. */
 export const STATIC_LEAKS = ['sk_live_', 'supplierCost'];
 
+/**
+ * PERF-3 : une signature par slice de premier niveau du store Redux (`lib/store.ts`). Si l'une apparaît
+ * dans le payload, la slice a été sérialisée vers le client. Chaque signature est une clé (avec ses
+ * guillemets et ses deux-points) présente dans l'état initial de sa slice ; `scripts/measure-lib.test.ts`
+ * vérifie qu'aucune slice n'en manque et que chaque signature figure bien dans sa slice. Les slices
+ * `claims` et `register` sont des constantes (`empty()` dans `lib/store.ts`) : leur signature contient une
+ * valeur. Mots écartés, présents dans le payload légitime : "medias" (galerie), "recommendations" (testid).
+ */
+export const STORE_SLICE_SIGNATURES = {
+  config: '"clientAuthInfos":',
+  root: '"cart":{"count":',
+  menus: '"categories":',
+  header: '"menuProducts":',
+  products: '"recommendations":',
+  checkout: '"deliveryModes":',
+  orders: '"filters":{"from":',
+  quotes: '"draft":',
+  wishlist: '"lists":',
+  myAccount: '"contacts":',
+  approvals: '"pending":[',
+  claims: '"list":[],"form":',
+  register: '"step":0,"form":',
+};
+
+/**
+ * Slices du store trouvées dans `payload`. Les antislashs sont retirés d'abord : dans le payload RSC, le
+ * JSON est échappé dans des chaînes JS (`\"clientAuthInfos\":`).
+ */
+export function storeSlicesOf(payload) {
+  const plain = payload.replace(/\\/g, '');
+  return Object.entries(STORE_SLICE_SIGNATURES).filter(([, sig]) => plain.includes(sig)).map(([name]) => name);
+}
+
 export const ko = (n) => `${(n / 1024).toFixed(1)} Ko`;
 
 /** Charge `url` `runs` fois (sans suivre les redirections) ; renvoie la dernière réponse et les TTFB triés. */

@@ -1,12 +1,13 @@
 // Garde-fou de npm run check (lot 4 des tests, option (a)) : après le build, démarre un serveur de
 // production sur le port 3100, mesure la PDP en anonyme, C1 et C2, puis l'arrête. Code de sortie non
-// nul si le payload RSC atteint 128 kB, si une fuite est trouvée dans le HTML ou dans .next/static, ou
-// si la mesure est impossible (port occupé, serveur absent, payload introuvable).
+// nul si le payload RSC atteint 128 kB, si une fuite est trouvée dans le HTML ou dans .next/static, si
+// une slice du store Redux est dans le payload (PERF-3), ou si la mesure est impossible (port occupé,
+// serveur absent, payload introuvable).
 // Usage : npm run build && node scripts/measure-gate.mjs
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
-import { fetchPage, htmlLeaksOf, ko, PAYLOAD_LIMIT_BYTES, rscPayloadOf, staticLeaks } from './measure-lib.mjs';
+import { fetchPage, htmlLeaksOf, ko, PAYLOAD_LIMIT_BYTES, rscPayloadOf, staticLeaks, storeSlicesOf } from './measure-lib.mjs';
 
 const PORT = 3100;
 const ORIGIN = `http://localhost:${PORT}`;
@@ -64,6 +65,9 @@ if (!(await portIsFree(PORT))) {
         if (rsc === 0) fail(`${c.name} : payload RSC introuvable dans le HTML (mesure impossible)`);
         else if (rsc >= PAYLOAD_LIMIT_BYTES) fail(`${c.name} : payload RSC ${ko(rsc)} (${rsc} o) ≥ seuil ${PAYLOAD_LIMIT_BYTES} o`);
         else pass(`${c.name} : payload RSC ${ko(rsc)} < ${PAYLOAD_LIMIT_BYTES / 1000} kB`);
+        const slices = storeSlicesOf(rscPayloadOf(html));
+        if (slices.length) fail(`${c.name} : slices du store dans le payload (PERF-3) : ${slices.join(', ')}`);
+        else pass(`${c.name} : aucune slice du store dans le payload`);
         const leaks = htmlLeaksOf(html);
         if (leaks.length) fail(`${c.name} : fuites dans le HTML : ${leaks.join(', ')}`);
         else pass(`${c.name} : aucune fuite dans le HTML`);

@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
-// Tests unitaires du code migré (domain/, server/, shared/). Les filets e2e/ restent à Playwright.
+// Tests unitaires du code migré (domain/, server/, shared/) et des outils de mesure (scripts/). Les filets e2e/ restent à Playwright.
 export default defineConfig({
   // tsconfig garde `jsx: preserve` (Next compile lui-même) : les tests composant (*.test.tsx) ont
   // besoin que vitest transforme le JSX avec le runtime automatique de React.
@@ -16,6 +16,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['{app,features,shared}/**/*.test.{ts,tsx}'],
+    include: ['{app,features,shared}/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
   },
 });
