@@ -17,7 +17,11 @@
 
 ## Outillage qualité (depuis L2)
 - `scripts/check-l16.mjs` (depuis L16) : contrôle lancé à la main contre le serveur de test (port 3100) : squelette du prix désactivé (§6, sans critère ni filet), paramètre `back`, libellés traduits, et depuis L18 les parcours navigateur A → B → connexion et A → B → déconnexion (Chromium via `@playwright/test`, déjà installé). Ce n'est pas un filet.
-- `npm run check` = `lint` + `test` + `build`. Les dépendances sont celles de D5 : zod, eslint 9, eslint-config-next 15.5.29 et vitest.
+- `npm run check` = `lint` + `test` + `build` + `measure:gate` (depuis le lot 4 des tests, 2026-12-11). Dépendances : celles de D5 (zod, eslint 9, eslint-config-next 15.5.29, vitest), plus les dépendances de test accordées le 2026-12-11 (Testing Library, jsdom, `@axe-core/playwright`).
+- Garde-fou `measure` (nouvelle frontière : `check` démarre un serveur) :
+  - `scripts/measure-lib.mjs` : mesures partagées (chargement de la page, payload RSC, `__NEXT_DATA__`, fuites dans le HTML et dans `.next/static`, seuil `PAYLOAD_LIMIT_BYTES` = 128 000 octets). `scripts/measure.mjs` (affichage, sortie inchangée) et `scripts/measure-gate.mjs` l'importent : le garde-fou mesure exactement ce que `measure` affiche.
+  - `scripts/measure-gate.mjs` (`npm run measure:gate`, option (a)) : après le build, démarre `next start -p 3100`, mesure la PDP en anonyme, C1 et C2, puis arrête le serveur (tout le groupe de processus). Code de sortie 1 si le payload RSC atteint 128 kB, si une fuite est trouvée dans le HTML ou `.next/static`, si le statut n'est pas 200, si le payload est introuvable (la regex ne doit pas faire passer le garde-fou à vide), ou si le port 3100 est occupé (un serveur existant servirait peut-être un autre build).
+  - Couvre PERF-1, PERF-2, SEC-1 et SEC-3 à chaque `npm run check`. `npm start` sur 3000 reste lancé par l'utilisateur ; le port 3100 doit être libre pendant `check` (comme pour `npm run e2e:tests`).
 - `eslint.config.mjs` (flat config, `next/core-web-vitals` + `next/typescript` via FlatCompat). Les frontières s'appliquent au code migré (`app/`, `features/`, `shared/`, `middleware.ts`) :
   - ARCH-6 : `no-explicit-any` et `ban-ts-comment` en erreur ;
   - SEC-5 : pas d'import de `lib/http`, et aucune expression `*.headers.host` (règle `no-restricted-syntax`, qui remplace le grep) ;

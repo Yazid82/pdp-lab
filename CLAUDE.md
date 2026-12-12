@@ -7,6 +7,7 @@ App Next (Pages Router) + TypeScript strict : site e-commerce avec des fiches pr
 - npm start : lancé par moi dans un autre terminal, ne le lance pas toi-même
 - npm run measure : mesure la PDP anonyme (serveur démarré requis)
 - npm run measure -- --cookie "customerId=C1" : mesure la PDP connectée
+- npm run measure:gate : garde-fou (lancé par npm run check après le build) ; démarre lui-même un serveur sur le port 3100 (qui doit être libre), échoue si payload RSC ≥ 128 kB ou fuite
 
 ## Règles non négociables
 - Pas de any dans le nouveau code, pas de @ts-ignore. Pas de nouvelle dépendance sans accord.

@@ -13,8 +13,8 @@ Lots (un par groupe, OK de l'utilisateur avant chacun, commit proposé à la fin
 1. **Fait** : composants (vitest + Testing Library + jsdom), 17 tests sur `AddToCart`, `PriceBlock`, `CartCount`, `Gallery` et `MegaMenuToggle` ; 14 casses, toutes vues rouges ; `npm run check` OK (70 tests).
 2. **Fait** : parcours (`parcours/parcours.spec.ts`), PARCOURS-1 (A → B) et PARCOURS-2 (A → B → Retour) ; 5 casses (page_view, product_loaded, compteur, galerie, Header dans le layout), toutes vues rouges.
 3. **Fait** : accessibilité (`parcours/accessibilite.spec.ts`, axe WCAG A/AA, `nav` nommées, clavier) et corrections : nom des vignettes, `nav` nommées, Échap du menu, contraste de `.small`, `<title>` de la 404 ; 7 casses vues rouges.
-4. `measure` devient un garde-fou (seuil 128 kB, fuites, code de sortie) dans `npm run check`.
+4. **Fait** : garde-fou `measure` (`scripts/measure-gate.mjs` + `measure-lib.mjs`) dans `npm run check` : serveur 3100 démarré puis arrêté, anonyme/C1/C2, seuil 128 000 o, fuites HTML et `.next/static` ; 3 casses vues rouges.
 5. Cache-Control des 404 et des redirections de slug.
 
 À surveiller : pas de `Vary: Cookie` (CDN) ; `/api/login` ne contrôle pas `back` (S6) ; `lib/http.ts` construit l'URL depuis `Host` (S1) ; l'accueil (`pages/`) n'a pas d'audit axe.
-Prochaine étape : lot 4 (garde-fou `measure`), sur OK de l'utilisateur.
+Prochaine étape : lot 5 (Cache-Control des 404 et des redirections de slug), sur OK de l'utilisateur.
