@@ -7,14 +7,14 @@ Décisions (2026-12-11) :
 - Cache : 404 en `no-store` ; redirection de slug en `public, s-maxage=60`.
 - `e2e/` reste figé ; les nouveaux e2e vont dans `parcours/` (config `parcours/parcours.config.ts`, `npm run e2e:tests`) : les deny `Edit(./e2e/**)` et `Edit(./playwright.config.ts)` bloquent aussi `tests/e2e/` et tout `playwright.config.ts`.
 - Chaque nouveau test est prouvé : casse volontaire → rouge, annulation → vert, `git diff` propre (règle dans `docs/conventions.md`).
-- Lot 4 : option (a), le garde-fou démarre lui-même un serveur de test sur le port 3100.
 Lots (un par groupe, OK de l'utilisateur avant chacun, commit proposé à la fin) :
 1. **Fait** : composants (vitest + Testing Library + jsdom), 17 tests sur `AddToCart`, `PriceBlock`, `CartCount`, `Gallery` et `MegaMenuToggle` ; 14 casses, toutes vues rouges ; `npm run check` OK (70 tests).
 2. **Fait** : parcours (`parcours/parcours.spec.ts`), PARCOURS-1 (A → B) et PARCOURS-2 (A → B → Retour) ; 5 casses (page_view, product_loaded, compteur, galerie, Header dans le layout), toutes vues rouges.
 3. **Fait** : accessibilité (`parcours/accessibilite.spec.ts`, axe WCAG A/AA, `nav` nommées, clavier) et corrections : nom des vignettes, `nav` nommées, Échap du menu, contraste de `.small`, `<title>` de la 404 ; 7 casses vues rouges.
 4. **Fait** : garde-fou `measure` (`scripts/measure-gate.mjs` + `measure-lib.mjs`) dans `npm run check` : serveur 3100 démarré puis arrêté, anonyme/C1/C2, seuil 128 000 o, fuites HTML et `.next/static` ; 3 casses vues rouges.
 5. **Fait** : 404 en `no-store`, redirection de slug en `public, s-maxage=60`, décidées par le middleware ; slug canonique dans une seule fonction (`domain/canonical.ts`) ; 4 casses vues rouges.
-6. PERF-3 dans `measure-lib` : échec si une slice du store Redux apparaît dans le payload.
+6. PERF-3 dans `measure-lib` : échec si une slice du store Redux apparaît dans le payload ; plus un test qui lit les slices de `lib/store.ts` et échoue si l'une n'a pas de signature dans `measure-lib` (casse : slice factice sans signature → rouge).
+7. `Recommendations.tsx` construit ses liens avec `productPath` (`domain/canonical.ts`) au lieu de `/fr/produit/${slug}/${code}` à la main.
 
 À surveiller : pas de `Vary: Cookie` (CDN) ; `/api/login` ne contrôle pas `back` (S6) ; `lib/http.ts` construit l'URL depuis `Host` (S1) ; l'accueil (`pages/`) n'a pas d'audit axe.
 Prochaine étape : lot 6 (PERF-3), sur OK de l'utilisateur.
