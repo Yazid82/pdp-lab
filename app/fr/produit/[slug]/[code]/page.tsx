@@ -19,6 +19,7 @@ import ProductHeading from '@/features/product/components/ProductHeading';
 import Description from '@/features/product/components/Description';
 import Attributes from '@/features/product/components/Attributes';
 import Header, { preloadHeader } from '@/shared/ui/Header';
+import { canonicalProductPath } from '@/features/product/domain/canonical';
 
 type Props = { params: Promise<{ slug: string; code: string }> };
 
@@ -38,9 +39,9 @@ async function priceFor(code: string): Promise<PriceView | null> {
   return getPrice(code, customer?.id ?? null);
 }
 
-// Route temporaire de la PDP. Rendu dynamique à chaque requête ; le Cache-Control et le 404 sont
-// décidés par middleware.ts (D1, D13). La redirection de slug est décidée ici, avant tout Suspense
-// (STAT-5) ; notFound() reste un filet de sécurité.
+// Route de la PDP. Rendu dynamique à chaque requête ; le Cache-Control, le 404 et la redirection de slug
+// sont décidés par middleware.ts (D1, D13, lot 5). notFound() et redirect() restent ici en filet, avant
+// tout Suspense (STAT-5).
 export default async function ProductPage({ params }: Props) {
   await connection();
   const parsed = parseProductParams(await params);
@@ -50,7 +51,9 @@ export default async function ProductPage({ params }: Props) {
   // La galerie est au-dessus de la ligne de flottaison : ses médias sont lus en parallèle du produit.
   const [product, t, medias] = await Promise.all([getProduct(parsed.code), getT(), getMedias(parsed.code)]);
   if (!product) notFound();
-  if (parsed.slug !== product.slug) redirect(`/fr/produit/${product.slug}/${product.code}`); // STAT-3, D10 (URL finale depuis L17a)
+  // STAT-3, D10 : la redirection est décidée par middleware.ts (lot 5) ; filet ici, avec la même règle.
+  const canonical = canonicalProductPath(parsed, product);
+  if (canonical) redirect(canonical);
 
   const priceLabels = {
     ht: t('product.priceHT'),
