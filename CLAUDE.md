@@ -16,6 +16,7 @@ App Next (Pages Router) + TypeScript strict : site e-commerce avec des fiches pr
 - 'use client' le plus bas possible
 - Ne jamais modifier les filets de tests
 - Une route temporaire avant la bascule
+- Si une commande est refusée, ne la remplace jamais par une commande équivalente : arrête-toi et demande.
 
 ## Où trouver quoi (lis avant d'agir)
 - Conventions : docs/conventions.md

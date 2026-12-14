@@ -43,7 +43,16 @@
       "Edit(./e2e/**)",
       "Edit(./docs/specs/**)",
       "Edit(./playwright.config.ts)",
-      "mcp__computer-use"
+      "mcp__computer-use",
+      "Edit(./scripts/hooks/**)",
+      "Bash(git restore:*)",
+      "Bash(git clean:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      { "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/scripts/hooks/protect-tests.mjs\"" }] }
     ]
   }
 }
