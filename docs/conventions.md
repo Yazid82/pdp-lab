@@ -29,6 +29,12 @@
 - Pas de nouveau Redux dans le code migré. L'ancien store reste pour pages/ jusqu'à la suppression.
 - Statuts (notFound, redirect) décidés avant le premier Suspense.
 
+## Vérifiées par ESLint (module 11)
+- Dans app/ : navigation par `next/navigation`, jamais `next/router`.
+- Dans un layout de app/ : ni `cookies()` ni `headers()`.
+- Pas de cast `as any`, nulle part.
+- Dans un fichier 'use server' : chaque fonction exportée appelle `requireUser()` en tête. Une exception se déclare dans eslint.config.mjs (option `allow`), jamais par un commentaire eslint-disable.
+
 ## Tests
 - Sélecteurs par rôle ou par libellé (getByRole, getByLabel) ; getByText pour du texte statique.
 - data-testid seulement s'il n'existe ni rôle ni libellé. Jamais par classe CSS.

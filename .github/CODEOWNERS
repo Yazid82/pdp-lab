@@ -1,0 +1,28 @@
+# Propriétaires des garde-fous (module 11). Effectif seulement si la protection de master exige
+# « Require review from Code Owners ».
+
+# CI et règles de l'agent
+/.github/                @Yazid82
+/CLAUDE.md               @Yazid82
+/.claude/                @Yazid82
+
+# Configs de qualité (la règle ESLint sur mesure fait partie de la config ESLint)
+/eslint.config.mjs       @Yazid82
+/eslint-rules/           @Yazid82
+/tsconfig.json           @Yazid82
+/stryker.config.mjs      @Yazid82
+/vitest.config.ts        @Yazid82
+/playwright.config.ts    @Yazid82
+/parcours/parcours.config.ts @Yazid82
+
+# Verrou des tests et garde-fou measure
+/scripts/hooks/          @Yazid82
+/scripts/measure*        @Yazid82
+
+# Tests
+/e2e/                    @Yazid82
+/parcours/               @Yazid82
+*.test.ts                @Yazid82
+*.test.tsx               @Yazid82
+*.spec.ts                @Yazid82
+*.spec.tsx               @Yazid82

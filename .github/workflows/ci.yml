@@ -1,0 +1,92 @@
+# CI bloquante (module 11). Quatre jobs en parallèle ; chacun doit être déclaré « required » dans la
+# protection de la branche master pour bloquer la fusion.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+# Une nouvelle poussée sur une PR annule l'exécution en cours de la même PR. Sur master, chaque
+# commit va au bout.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: quality (lint, types, tests unitaires)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  e2e:
+    name: e2e (filets, parcours, garde-fou measure)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      # Chaque config Playwright reconstruit et démarre son propre serveur sur le port 3100
+      # (reuseExistingServer est faux en CI), puis l'arrête : les étapes s'enchaînent sans conflit.
+      - run: npm run e2e
+      - run: npm run e2e:after
+      - run: npm run e2e:tests
+      # Démarre lui-même `next start -p 3100` sur le dernier build : payload RSC < 128 kB, aucune fuite.
+      - run: npm run measure:gate
+      - name: Traces Playwright en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
+
+  secrets:
+    name: secrets (gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.28.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tout l'historique : un secret retiré reste dans les anciens commits
+      - name: Installer gitleaks (binaire officiel, somme de contrôle vérifiée)
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$archive" "$base/$archive"
+          curl -sSfL -o checksums.txt "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " ${archive}\$" checksums.txt | sha256sum -c -
+          tar -xzf "$archive" gitleaks
+          rm "$archive" checksums.txt
+      # Les faux secrets volontaires du dépôt sont autorisés un par un dans .gitleaks.toml.
+      - run: ./gitleaks git --config .gitleaks.toml --redact --verbose --exit-code 1 .
+
+  dependencies:
+    name: dependencies (dependency-review)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
