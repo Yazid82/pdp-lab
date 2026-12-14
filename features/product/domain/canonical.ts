@@ -6,7 +6,7 @@ export const PRODUCT_BASE = '/fr/produit';
 
 /** Chemin d'une fiche : `/fr/produit/<slug>/<code>`. */
 export function productPath(slug: string, code: string): string {
-  return `${PRODUCT_BASE}/${slug}/${code}`;
+  return `${PRODUCT_BASE}/${code}/${slug}`;
 }
 
 /**
