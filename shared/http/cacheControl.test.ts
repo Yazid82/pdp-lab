@@ -13,6 +13,13 @@ describe('cacheControlFor (D1)', () => {
   it('rend la page privée pour un client connecté', () => {
     expect(cacheControlFor('C1')).toBe(PRIVATE_CACHE);
   });
+
+  // Les tests ci-dessus comparent à la constante elle-même : sans ces valeurs figées, vider
+  // PUBLIC_CACHE ou PRIVATE_CACHE ne casserait rien (mutants survivants, module 10).
+  it('fige les valeurs D1 envoyées au CDN', () => {
+    expect(cacheControlFor(undefined)).toBe('public, s-maxage=3600, stale-while-revalidate=3600');
+    expect(cacheControlFor('C1')).toBe('private, no-store');
+  });
 });
 
 describe('cacheControlFor : 404 et redirection (lot 5)', () => {
