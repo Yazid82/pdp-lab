@@ -11,6 +11,7 @@
     "e2e": "playwright test --project=filets",
     "e2e:after": "playwright test --project=after-migration",
     "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run lint && npm test && npm run build && npm run measure:gate",
     "e2e:tests": "playwright test -c parcours/parcours.config.ts",

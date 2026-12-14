@@ -1,0 +1,16 @@
+# Configuration gitleaks (module 11) : règles par défaut, plus une exception par faux secret
+# volontaire du dépôt. Jamais de règle large (dossier entier, règle désactivée, motif générique) :
+# chaque exception désigne une valeur exacte ET le fichier exact où elle se trouve.
+title = "pdp-lab"
+
+[extend]
+useDefault = true
+
+# Faux secret n° 1 : le clientSecret en dur de l'ancienne page (constat 5 de docs/cadrage.md).
+# Ajouté au départ (c77fa88) dans lib/initApp.ts, retiré en L3 (ff034bf), il reste dans l'historique.
+# Valeur factice (« FAKE »), jamais valide nulle part.
+[[allowlists]]
+description = "Faux clientSecret volontaire de lib/initApp.ts (c77fa88, retiré en ff034bf)"
+condition = "AND"
+paths = ['''^lib/initApp\.ts$''']
+regexes = ['''^sk_live_FAKE_9f8e7d6c5b4a$''']
