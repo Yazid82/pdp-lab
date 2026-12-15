@@ -118,3 +118,43 @@ describe('AddToCart : effets (TRACK-3)', () => {
     expect(store.getState().root.cart.count).toBe(0);
   });
 });
+
+describe('AddToCart : livraison offerte [PO, 2026-12-15]', () => {
+  const shippingLabels = { free: 'Livraison offerte', remaining: 'Plus que {amount} HT pour la livraison offerte' };
+
+  function setupShipping(unitPriceCents: number | null) {
+    render(
+      <Provider store={makeStore()}>
+        <AddToCart
+          code="G140804410"
+          action={vi.fn()}
+          labels={labels}
+          disabled={false}
+          unitPriceCents={unitPriceCents}
+          shippingLabels={shippingLabels}
+        />
+      </Provider>,
+    );
+    return { user: userEvent.setup(), qty: screen.getByLabelText('Quantité') };
+  }
+
+  it('96,99 € : quantité 1 → reste 3,01 €, quantité 2 → offerte', async () => {
+    const { user, qty } = setupShipping(9_699);
+    expect(screen.getByRole('status').textContent).toBe('Plus que 3,01 € HT pour la livraison offerte');
+    await user.clear(qty);
+    await user.type(qty, '2');
+    expect(screen.getByRole('status').textContent).toBe('Livraison offerte');
+  });
+
+  it.each(['', '0', '1000', '1.5'])('quantité invalide « %s » → aucun message', async (value) => {
+    const { user, qty } = setupShipping(9_699);
+    await user.clear(qty);
+    if (value) await user.type(qty, value);
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
+  it('sans prix unitaire (prix absent ou produit non vendable) → pas de zone de message', () => {
+    setupShipping(null);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+});

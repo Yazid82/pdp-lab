@@ -1,6 +1,7 @@
 import { displayPrice, type PriceLabels } from '@/features/product/domain/price';
 import type { StockLabels } from '@/features/product/domain/stock';
 import type { PriceView } from '@/features/product/domain/types';
+import type { FreeShippingLabels } from '@/features/product/domain/freeShipping';
 import StockLabel from './StockLabel';
 import AddToCart, { type AddToCartAction, type AddToCartLabels } from './AddToCart';
 import ProductLoadedTracker from './ProductLoadedTracker';
@@ -15,6 +16,9 @@ type Props = {
   /** Server action et libellés de l'îlot AddToCart. */
   addToCart: AddToCartAction;
   cartLabels: AddToCartLabels;
+  /** Livraison offerte : règle « vendable » (D9) et libellés. COQUILLE phase 2 : pas encore lus. */
+  sellable?: boolean;
+  shippingLabels?: FreeShippingLabels;
 };
 
 /**

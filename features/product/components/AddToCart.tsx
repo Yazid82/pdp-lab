@@ -2,6 +2,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useDispatch } from 'react-redux';
 import { push } from '@/shared/tracking';
+import type { FreeShippingLabels } from '@/features/product/domain/freeShipping';
 
 /** Réponse de la server action (spec §4), décrite ici car components/ n'importe pas server/ (ARCH-1). */
 export type AddToCartResult =
@@ -25,6 +26,9 @@ type Props = {
   labels: AddToCartLabels;
   /** Vrai tant que le prix est absent (spec §6). */
   disabled: boolean;
+  /** Livraison offerte : prix unitaire HT en centimes, null sans prix ou produit non vendable. COQUILLE phase 2 : pas encore lu. */
+  unitPriceCents?: number | null;
+  shippingLabels?: FreeShippingLabels;
 };
 
 /**
