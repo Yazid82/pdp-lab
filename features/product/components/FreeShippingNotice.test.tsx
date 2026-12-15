@@ -18,7 +18,7 @@ describe('FreeShippingNotice', () => {
 
   it('reste : « Plus que 3,01 € HT pour la livraison offerte »', () => {
     render(<FreeShippingNotice result={{ kind: 'remaining', cents: 301 }} labels={labels} />);
-    expect(screen.getByRole('status').textContent).toBe('Plus que 3,01 € HT pour la livraison offerte');
+    expect(screen.getByRole('status').textContent).toBe('Plus que 3,01\u00a0€ HT pour la livraison offerte');
   });
 
   it('aucun résultat : zone présente mais vide', () => {

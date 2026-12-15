@@ -66,7 +66,7 @@ describe('PriceBlock : livraison offerte [PO, 2026-12-15]', () => {
 
   it('prix personnalisé 98,39 € → « Plus que 1,61 € HT… »', async () => {
     await renderWithShipping({ value: 98.39, currency: 'EUR', personalized: true, stock: 4 }, true);
-    expect(screen.getByRole('status').textContent).toBe('Plus que 1,61 € HT pour la livraison offerte');
+    expect(screen.getByRole('status').textContent).toBe('Plus que 1,61\u00a0€ HT pour la livraison offerte');
   });
 
   it('prix indisponible → aucun message', async () => {

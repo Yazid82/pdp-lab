@@ -140,7 +140,7 @@ describe('AddToCart : livraison offerte [PO, 2026-12-15]', () => {
 
   it('96,99 € : quantité 1 → reste 3,01 €, quantité 2 → offerte', async () => {
     const { user, qty } = setupShipping(9_699);
-    expect(screen.getByRole('status').textContent).toBe('Plus que 3,01 € HT pour la livraison offerte');
+    expect(screen.getByRole('status').textContent).toBe('Plus que 3,01\u00a0€ HT pour la livraison offerte');
     await user.clear(qty);
     await user.type(qty, '2');
     expect(screen.getByRole('status').textContent).toBe('Livraison offerte');

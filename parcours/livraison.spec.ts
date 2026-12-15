@@ -26,7 +26,7 @@ test('LIVRAISON-2 : connecté C1, 98,39 € → reste 1,61 €, puis offerte ave
   const hydrationErrors = collectHydrationErrors(page);
   await page.goto(url);
   await waitReady(page);
-  await expect(notice(page)).toHaveText('Plus que 1,61 € HT pour la livraison offerte');
+  await expect(notice(page)).toHaveText('Plus que 1,61\u00a0€ HT pour la livraison offerte');
   await page.getByLabel('Quantité').fill('2');
   await expect(notice(page)).toHaveText('Livraison offerte');
   expect(hydrationErrors).toEqual([]);

@@ -5,7 +5,7 @@ import { FREE_SHIPPING_THRESHOLD_CENTS, formatEuroFr, freeShipping, freeShipping
 // ≥ 100,00 € HT → offerte ; sinon, montant restant. Quantité invalide → aucun message.
 
 const labels = { free: 'Livraison offerte', remaining: 'Plus que {amount} HT pour la livraison offerte' };
-const NNBSP = ' '; // espace insécable fine, placée par Intl fr-FR avant « € »
+const NNBSP = '\u00a0'; // espace insécable U+00A0, placée par Intl fr-FR avant « € » (U+202F ne sert qu’aux milliers)
 
 describe('freeShipping : frontière à 100,00 € HT', () => {
   it('le seuil vaut 10 000 centimes', () => {
