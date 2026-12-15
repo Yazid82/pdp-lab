@@ -13,5 +13,5 @@ Décisions (2026-12-11 à 14) :
 - Cache : 404 en `no-store` ; redirection de slug en `public, s-maxage=60`.
 - `e2e/` reste figé ; les nouveaux e2e vont dans `parcours/` (`npm run e2e:tests`).
 - Chaque nouveau test est prouvé : casse volontaire → rouge, annulation → vert, `git diff` propre.
-- Exceptions ESLint : dans `eslint.config.mjs` (CODEOWNERS), fichier exact, jamais en `eslint-disable`.
+- Exceptions ESLint : dans `eslint.config.mjs` (CODEOWNERS), fichier exact. Les commentaires `eslint-disable` sont ignorés (`noInlineConfig`, branche `lint-sans-contournement`, commitée, non poussée).
 À surveiller : pas de `Vary: Cookie` (CDN) ; `/api/login` ne contrôle pas `back` (S6) ; `lib/http.ts` construit l'URL depuis `Host` (S1) ; `requireUser()` n'existe pas encore.

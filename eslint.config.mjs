@@ -57,6 +57,9 @@ const restrictImportsWith = (paths, ...patterns) => ['error', { paths, patterns 
 
 const config = [
   { ignores: ['.next/**', 'node_modules/**', 'test-results/**', 'playwright-report/**', 'next-env.d.ts'] },
+  // Pas de contournement par commentaire : eslint-disable, /* eslint … */ et /* global */ sont
+  // ignorés (et signalés). Une exception se déclare ici, sur un fichier exact (CODEOWNERS).
+  { linterOptions: { noInlineConfig: true } },
   ...compat.extends('next/core-web-vitals', 'next/typescript'),
   // Partout : règle sur mesure des server actions et interdiction de `as any`.
   {
