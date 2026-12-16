@@ -5,7 +5,7 @@ import { FREE_SHIPPING_THRESHOLD_CENTS, formatEuroFr, freeShipping, freeShipping
 // ≥ 100,00 € HT → offerte ; sinon, montant restant. Quantité invalide → aucun message.
 
 const labels = { free: 'Livraison offerte', remaining: 'Plus que {amount} HT pour la livraison offerte' };
-const NNBSP = '\u00a0'; // espace insécable U+00A0, placée par Intl fr-FR avant « € » (U+202F ne sert qu’aux milliers)
+const NBSP = '\u00a0'; // espace insécable U+00A0, placée par Intl fr-FR avant « € » (U+202F ne sert qu’aux milliers)
 
 describe('freeShipping : frontière à 100,00 € HT', () => {
   it('le seuil vaut 10 000 centimes', () => {
@@ -76,12 +76,12 @@ describe('toCents : prix backend en euros, à 2 décimales', () => {
 
 describe('formatEuroFr', () => {
   it('12,50 € (virgule décimale, espace insécable fine avant €)', () => {
-    expect(formatEuroFr(1_250)).toBe(`12,50${NNBSP}€`);
+    expect(formatEuroFr(1_250)).toBe(`12,50${NBSP}€`);
   });
 
   it('0,01 € et 100,00 €', () => {
-    expect(formatEuroFr(1)).toBe(`0,01${NNBSP}€`);
-    expect(formatEuroFr(10_000)).toBe(`100,00${NNBSP}€`);
+    expect(formatEuroFr(1)).toBe(`0,01${NBSP}€`);
+    expect(formatEuroFr(10_000)).toBe(`100,00${NBSP}€`);
   });
 });
 
@@ -92,7 +92,7 @@ describe('freeShippingMessage', () => {
 
   it('reste → montant fr-FR inséré dans le libellé', () => {
     expect(freeShippingMessage({ kind: 'remaining', cents: 301 }, labels)).toBe(
-      `Plus que 3,01${NNBSP}€ HT pour la livraison offerte`,
+      `Plus que 3,01${NBSP}€ HT pour la livraison offerte`,
     );
   });
 });
