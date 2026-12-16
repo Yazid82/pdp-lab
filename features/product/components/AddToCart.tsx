@@ -2,7 +2,8 @@
 import { useId, useState, type FormEvent } from 'react';
 import { useDispatch } from 'react-redux';
 import { push } from '@/shared/tracking';
-import type { FreeShippingLabels } from '@/features/product/domain/freeShipping';
+import { freeShipping, type FreeShippingLabels } from '@/features/product/domain/freeShipping';
+import FreeShippingNotice from './FreeShippingNotice';
 
 /** Réponse de la server action (spec §4), décrite ici car components/ n'importe pas server/ (ARCH-1). */
 export type AddToCartResult =
@@ -26,17 +27,20 @@ type Props = {
   labels: AddToCartLabels;
   /** Vrai tant que le prix est absent (spec §6). */
   disabled: boolean;
-  /** Livraison offerte : prix unitaire HT en centimes, null sans prix ou produit non vendable. COQUILLE phase 2 : pas encore lu. */
+  /**
+   * Livraison offerte [PO, 2026-12-15] : prix unitaire HT en centimes, null (ou absent) sans prix ou
+   * pour un produit non vendable, et alors aucun message.
+   */
   unitPriceCents?: number | null;
   shippingLabels?: FreeShippingLabels;
 };
 
 /**
- * Îlot : quantité + bouton (FONC-6). Props minimales (ARCH-5). Erreur de champ reliée au champ par
+ * Îlot : message de livraison offerte (suit la quantité saisie), quantité + bouton (FONC-6). Props minimales (ARCH-5). Erreur de champ reliée au champ par
  * aria-describedby, erreur globale dans une zone aria-live (ACT-5). Après un ajout réussi :
  * SET_CART_COUNT puis add_to_cart (TRACK-3) ; rien en cas d'échec.
  */
-export default function AddToCart({ code, action, labels, disabled }: Props) {
+export default function AddToCart({ code, action, labels, disabled, unitPriceCents = null, shippingLabels }: Props) {
   const dispatch = useDispatch();
   const id = useId();
   const [qty, setQty] = useState('1');
@@ -73,6 +77,9 @@ export default function AddToCart({ code, action, labels, disabled }: Props) {
   return (
     // noValidate : la validation est celle du serveur (zod), et ses erreurs sont affichées (ACT-5).
     <form className="buy-form" onSubmit={onSubmit} noValidate>
+      {unitPriceCents !== null && shippingLabels && (
+        <FreeShippingNotice result={freeShipping(unitPriceCents, Number(qty))} labels={shippingLabels} />
+      )}
       <div className="buy">
         <label htmlFor={qtyId}>{labels.quantity}</label>
         <input

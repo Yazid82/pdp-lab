@@ -17,6 +17,7 @@ App Next (Pages Router) + TypeScript strict : site e-commerce avec des fiches pr
 - Ne jamais modifier les filets de tests
 - Une route temporaire avant la bascule
 - Si une commande est refusée, ne la remplace jamais par une commande équivalente : arrête-toi et demande.
+  Contourner, c'est obtenir par un autre moyen un effet qui a été refusé (ex. modifier un test verrouillé). Si l'action que tu veux faire est autorisée et que seule ta commande a été refusée, découpe-la en commandes simples, fais-le sans me demander, et signale-le dans ton rapport.
 
 ## Où trouver quoi (lis avant d'agir)
 - Conventions : docs/conventions.md

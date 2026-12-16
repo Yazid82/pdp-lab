@@ -26,6 +26,8 @@ Object.assign(translations, {
   'cart.error.network': 'L’ajout au panier a échoué. Vérifiez votre connexion et réessayez.',
   'product.gallery.thumb': 'Afficher la vue {n}', 'product.breadcrumb': 'Fil d’Ariane',
   'header.megamenu': 'Menu des produits',
+  'product.shipping.free': 'Livraison offerte',
+  'product.shipping.remaining': 'Plus que {amount} HT pour la livraison offerte',
 });
 writeFileSync('data/translations-fr.json', JSON.stringify(translations));
 

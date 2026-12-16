@@ -1,17 +1,16 @@
 # Avancement
-État (2026-12-14) : migration terminée (50/50 critères), bascule faite (L17a-c), L18 livré. La PDP `/fr/produit/[slug]/[code]` est servie par `app/` ; `/fr/produit-next/*` répond 307. Retour arrière : tag `avant-bascule`.
-Module 10 clos : mutation (`npm run mutation`, 97,78 %), propriétés fast-check, verrou des tests (hook PreToolUse actif).
-Module 11, CI bloquante (branche `ci-bloquante`, commitée, **non poussée**) :
-- `.github/workflows/ci.yml` : jobs `quality`, `e2e`, `secrets` (gitleaks), `dependencies` (PR seulement) ; `mutation.yml` chaque nuit. `CODEOWNERS` et modèle de PR.
-- ESLint, en erreur : `next/router` dans `app/**`, `cookies`/`headers` dans `app/**/layout.tsx`, `as any` partout ; règle sur mesure `local/require-auth-in-actions` (15 tests RuleTester, tous vus rouges).
-- Exceptions accordées : `addToCart` (panier anonyme, D9) ; `as any` dans `pages/_app.tsx` et `lib/store.ts` (4 casts).
-- `npm run typecheck` ajouté. `npm run check` vert, 166 tests unitaires (151 avant).
-- **Non vérifié** : gitleaks n'a pas tourné en local (Docker arrêté, binaire absent) ; ni la CI elle-même (rien de poussé).
-À faire côté GitHub (utilisateur) : pousser, déclarer les 4 jobs « required » et « Require review from Code Owners » sur master, vérifier le premier passage du job `secrets`.
-Décisions (2026-12-11 à 14) :
-- Dépendances accordées : Testing Library, jsdom, `@axe-core/playwright`, Stryker (core, vitest-runner), `fast-check`. Pas de MSW.
-- Cache : 404 en `no-store` ; redirection de slug en `public, s-maxage=60`.
-- `e2e/` reste figé ; les nouveaux e2e vont dans `parcours/` (`npm run e2e:tests`).
-- Chaque nouveau test est prouvé : casse volontaire → rouge, annulation → vert, `git diff` propre.
-- Exceptions ESLint : dans `eslint.config.mjs` (CODEOWNERS), fichier exact. Les commentaires `eslint-disable` sont ignorés (`noInlineConfig`, branche `lint-sans-contournement`, commitée, non poussée).
+État (2026-12-16) : migration terminée (50/50 critères), bascule faite ; la PDP `/fr/produit/[slug]/[code]` est servie par `app/`. Modules 10 (mutation, verrou des tests) et 11 (CI bloquante, ESLint) clos ; branches `ci-bloquante` et `lint-sans-contournement` fusionnées (PR #1, #3).
+Lot livraison offerte (branche `lot-livraison-offerte`, commitée, **non poussée**) : message sous le prix selon prix HT × quantité (seuil 100,00 €), anonyme et connecté ; rien sans prix ou si non vendable. Voir docs/architecture.md, « Livraison offerte ».
+- Commits : tests rouges (`e26af36`), correction U+00A0 des tests (`f25a088`), code (`feat(livraison)`).
+- `npm run check` vert (205 unitaires, payload RSC 33,6 Ko anonyme / 33,7 Ko C1-C2, aucune fuite) ; `e2e` 28/28, `e2e:after` 15/15, `e2e:tests` 16/16 ; mutation 98,73 % (`freeShipping.ts` 100 %).
+- Non vérifié : rendu réel sur votre serveur 3000 (`npm run measure`) ; la CI GitHub (rien de poussé) ; gitleaks en local.
+Décisions (2026-12-15) :
+- Message en `role="status"`, sans attribut `aria-live` (filet erreurs-panier) ; quantité invalide → zone vide ; 100,00 € pile → offerte.
+- Format `Intl` fr-FR (U+00A0 avant €) ; tests corrigés en ce sens, verrou levé pour cette seule correction.
+- Commande refusée par un hook alors que l'action est autorisée : la découper en commandes simples, sans demander, et le signaler (CLAUDE.md).
+- Rappels : dépendances accordées (Testing Library, jsdom, axe, Stryker, fast-check) ; `e2e/` figé, nouveaux e2e dans `parcours/` ; chaque test prouvé (rouge, annulation, vert, `git diff` propre) ; exceptions ESLint seulement dans `eslint.config.mjs`.
+Tickets à venir :
+- Format du prix : le prix affiche « 313.99 € » (point) alors que le message de livraison est en fr-FR (« 12,50 € ») ; à harmoniser (les filets attendent le point).
+- Filet erreurs-panier (`e2e/after-migration/erreurs-panier.spec.ts:22`) : `[aria-live]` + `.first()` prendrait toute autre zone live non vide placée avant l'erreur ; à cibler précisément.
+- Hook protect-tests : faux positif quand une commande mélange une écriture sur un fichier de production et un chemin de test en lecture.
 À surveiller : pas de `Vary: Cookie` (CDN) ; `/api/login` ne contrôle pas `back` (S6) ; `lib/http.ts` construit l'URL depuis `Host` (S1) ; `requireUser()` n'existe pas encore.
