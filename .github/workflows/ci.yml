@@ -60,6 +60,32 @@ jobs:
           path: test-results/
           retention-days: 7
 
+  # Régression visuelle (module 13, lot V2). Dans l'image Docker Playwright, épinglée sur la version de
+  # @playwright/test : mêmes navigateur et polices que lors de la génération des références
+  # (workflow visuel-references.yml). Les références (-linux.png) ne sont jamais produites sur un Mac.
+  visual:
+    name: visual (captures de référence, conteneur Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run e2e:visuel
+      - name: Captures et différences en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visuel-differences
+          path: test-results/visuel/
+          retention-days: 7
+
   secrets:
     name: secrets (gitleaks)
     runs-on: ubuntu-latest

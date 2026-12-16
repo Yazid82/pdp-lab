@@ -131,3 +131,9 @@
 - `lib/backend.ts` → `medias()` renvoie ces chemins ; plus aucune image externe (picsum était bloqué par le navigateur limité à localhost et rendait les filets dépendants d'Internet).
 - La génération ne consomme pas `rnd()` : relancer le script laisse `data/*.json` identiques.
 - `.visual-review/` (audit visuel local, ignoré par git) est aussi ignoré par ESLint.
+
+## Régression visuelle (module 13, lot V2, 2026-12-16)
+- `parcours/visuel/visuel.config.ts` + `parcours/visuel/pdp.spec.ts` : 9 captures pleine page (`toHaveScreenshot`), anonyme / C1 / rupture × 375, 768, 1280 px. Lancées par `npm run e2e:visuel` ; exclues de `parcours.config.ts` (`testIgnore: 'visuel/**'`).
+- Références dans `parcours/visuel/__references__/{nom}-linux.png`, produites **uniquement** dans l'image Docker `mcr.microsoft.com/playwright:v1.65.2-noble` (même version que `@playwright/test`) ; les tests se sautent hors Linux. En CI, une référence absente fait échouer sans en écrire (`updateSnapshots: 'none'`).
+- CI : job `visual` de `ci.yml` dans ce conteneur (compare) ; workflow `visuel-references.yml` (label de PR `visuel-references`, ou dispatch une fois sur master) qui génère les références et les publie en artefact, sans commit.
+- Aucun masque : deux chargements donnent des captures identiques au pixel près. Monter la version de Playwright impose de changer l'image dans les deux workflows et de régénérer les références.

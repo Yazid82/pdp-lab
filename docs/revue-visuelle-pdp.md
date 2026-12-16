@@ -42,3 +42,8 @@ vignettes en grille de 6 colonnes compressibles, libellé centré sur le champ (
 header qui passe à la ligne entre ses éléments (jamais dans un lien) avec le méga-menu ancré sous le
 header (`top: 100%`) ; sur mobile, image principale limitée à 200 px de haut et marges resserrées,
 sans changer l'ordre des blocs [PO, 16/12]. `parcours/mise-en-page.spec.ts` : 90/90.
+
+## V2 (2026-12-16)
+
+Tests et CI commités (`parcours/visuel/`, job `visual`, workflow `visuel-references.yml`) ; références à
+générer par la CI puis à commiter. Preuve de casse faite par l'utilisateur dans la CI.
