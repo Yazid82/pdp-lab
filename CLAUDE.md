@@ -30,7 +30,7 @@ App Next (Pages Router) + TypeScript strict : site e-commerce avec des fiches pr
 
 ## Relecture
 - Le sous-agent relecteur (.claude/agents/relecteur.md) n'a que Read, Grep et Glob : il ne lance aucune commande.
-- Avant de l'appeler, l'agent principal génère le diff : `mkdir -p tmp && git diff master...HEAD > tmp/relecture.diff` (tmp/ est ignoré par git).
+- Pour une relecture : commiter, puis npm run review:diff, puis appeler le relecteur.
 
 ## Fin de tâche
 Résume : fichiers modifiés, commandes lancées et leur résultat, ce qui n'est pas testé, doutes.
