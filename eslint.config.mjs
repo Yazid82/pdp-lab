@@ -56,7 +56,7 @@ const NO_HEADERS_HOST = {
 const restrictImportsWith = (paths, ...patterns) => ['error', { paths, patterns }];
 
 const config = [
-  { ignores: ['.next/**', 'node_modules/**', 'test-results/**', 'playwright-report/**', 'next-env.d.ts'] },
+  { ignores: ['.next/**', 'node_modules/**', 'test-results/**', 'playwright-report/**', 'next-env.d.ts', '.visual-review/**'] },
   // Pas de contournement par commentaire : eslint-disable, /* eslint … */ et /* global */ sont
   // ignorés (et signalés). Une exception se déclare ici, sur un fichier exact (CODEOWNERS).
   { linterOptions: { noInlineConfig: true } },

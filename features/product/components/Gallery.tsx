@@ -6,7 +6,7 @@ import type { Media } from '@/features/product/domain/types';
  * Îlot : galerie (FONC-7). Props minimales : les médias `{url, alt}` et le libellé des vignettes (ARCH-5).
  * L'image principale est la seule image nommée (« Vue n ») ; les vignettes ont alt="" et leur bouton est
  * nommé par aria-label (`thumbLabel`, « Afficher la vue {n} », axe button-name).
- * <img> et non next/image : les images sont externes et next.config n'autorise aucun domaine.
+ * <img> et non next/image : images statiques locales de public/img/produits, déjà au bon format (lot V0).
  */
 export default function Gallery({ medias, thumbLabel }: { medias: Media[]; thumbLabel: string }) {
   const [current, setCurrent] = useState(0);

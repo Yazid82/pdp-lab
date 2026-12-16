@@ -125,3 +125,9 @@
 - Zone `role="status"` (annonce polie implicite), toujours présente quand il y a un prix, vide pour une quantité invalide. **Pas d'attribut `aria-live`** : le filet `erreurs-panier` cible `main [aria-live]` filtré sur un texte non vide, puis `.first()`, et attraperait le message à la place de l'erreur réseau [Décision, 2026-12-15].
 - `PriceSkeleton` réserve une ligne vide de même hauteur (pas de CLS).
 - Tests : `freeShipping.test.ts`, `FreeShippingNotice.test.tsx`, ajouts dans `AddToCart.test.tsx` et `PriceBlock.test.tsx`, `parcours/livraison.spec.ts` (LIVRAISON-1 anonyme G140804408 à 119,99 € → offerte, dès le HTML ; LIVRAISON-2 C1 à 98,39 € → reste 1,61 €, puis quantité 2 → offerte).
+
+## Images produit locales (module 13, lot V0, 2026-12-16)
+- `public/img/produits/{code}-{n}.png` : 6 vues PNG 600 × 600 par produit, générées et commitées par `scripts/generate-data.mjs` (motifs sans texte, sans dépendance : `node:zlib`). Nouvelle forme de fichier : le dossier `public/` n'existait pas.
+- `lib/backend.ts` → `medias()` renvoie ces chemins ; plus aucune image externe (picsum était bloqué par le navigateur limité à localhost et rendait les filets dépendants d'Internet).
+- La génération ne consomme pas `rnd()` : relancer le script laisse `data/*.json` identiques.
+- `.visual-review/` (audit visuel local, ignoré par git) est aussi ignoré par ESLint.

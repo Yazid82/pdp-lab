@@ -16,9 +16,10 @@ export const CUSTOMERS: Record<string, { id: string; name: string; discount: num
 
 export const backend = {
   async product(code: string) { await wait(120); return products.find((p) => p.code === code) ?? null; },
+  // Images locales générées par scripts/generate-data.mjs dans public/img/produits (module 13, lot V0).
   async medias(code: string) {
     await wait(80);
-    return Array.from({ length: 6 }, (_, i) => ({ url: `https://picsum.photos/seed/${code}-${i}/600/600`, alt: `Vue ${i + 1}` }));
+    return Array.from({ length: 6 }, (_, i) => ({ url: `/img/produits/${code}-${i}.png`, alt: `Vue ${i + 1}` }));
   },
   async translations() { await wait(60); return translations as Record<string, string>; },
   async menu() { await wait(90); return menu; },
