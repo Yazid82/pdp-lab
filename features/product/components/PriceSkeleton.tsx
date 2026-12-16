@@ -18,6 +18,8 @@ export default function PriceSkeleton({ labels }: Props) {
         <span className="skeleton" />
       </div>
       <form className="buy-form">
+        {/* Place du message de livraison offerte (même hauteur, pas de CLS), sans texte ni role. */}
+        <p className="small" />
         <div className="buy">
           {/* Un seul squelette de prix par page : l'id fixe est unique. */}
           <label htmlFor="price-skeleton-qty">{labels.quantity}</label>

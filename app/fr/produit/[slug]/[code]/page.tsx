@@ -20,6 +20,7 @@ import Description from '@/features/product/components/Description';
 import Attributes from '@/features/product/components/Attributes';
 import Header, { preloadHeader } from '@/shared/ui/Header';
 import { canonicalProductPath } from '@/features/product/domain/canonical';
+import { isSellable } from '@/features/product/domain/sellable';
 
 type Props = { params: Promise<{ slug: string; code: string }> };
 
@@ -61,6 +62,10 @@ export default async function ProductPage({ params }: Props) {
     inStock: t('product.stock'),
     outOfStock: t('product.outOfStock'),
   };
+  const shippingLabels = {
+    free: t('product.shipping.free'),
+    remaining: t('product.shipping.remaining'),
+  };
   const cartLabels = {
     quantity: t('product.quantity'),
     submit: t('product.addToCart'),
@@ -86,6 +91,8 @@ export default async function ProductPage({ params }: Props) {
                 labels={priceLabels}
                 addToCart={addToCart}
                 cartLabels={cartLabels}
+                sellable={isSellable(product)}
+                shippingLabels={shippingLabels}
               />
             </Suspense>
           </div>
