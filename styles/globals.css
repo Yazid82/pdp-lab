@@ -21,7 +21,7 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #222; }
 .skeleton { display: inline-block; width: 140px; height: 32px; background: #eee; }
 .buy { display: flex; gap: 8px; }
 .buy input { width: 70px; padding: 8px; }
-.buy button { background: #ff0000; border: 0; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+.buy button { background: #f5a623; border: 0; padding: 10px 16px; font-weight: 700; cursor: pointer; }
 .attrs th { text-align: left; padding: 4px 12px 4px 0; font-weight: 500; color: #555; }
 .recos { display: flex; gap: 16px; list-style: none; padding: 0; }
 .footer { background: #f3f3f3; margin-top: 48px; padding: 24px 0; }
