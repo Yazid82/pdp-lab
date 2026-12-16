@@ -16,6 +16,8 @@ process.env.PDP_BASE ??= `http://localhost:${PORT}/fr/produit`;
 export default defineConfig({
   testDir: '.',
   testMatch: '**/*.spec.ts',
+  // Régression visuelle : sa propre config (visuel/visuel.config.ts), lancée dans le conteneur Playwright.
+  testIgnore: 'visuel/**',
   fullyParallel: true,
   workers: 4,
   retries: 0,

@@ -1,0 +1,40 @@
+# Génération des captures de référence de la régression visuelle (module 13, lot V2), sous Linux, dans
+# la même image Docker que le job `visual` de ci.yml. Jamais sur un Mac : le rendu des polices diffère.
+# Le workflow ne commite rien : il publie les PNG en artefact, à relire puis à commiter à la main dans
+# parcours/visuel/__references__/.
+#
+# Déclenchement :
+# - sur une PR, en posant le label « visuel-references » (la PR utilise le workflow de sa branche) ;
+# - à la main (workflow_dispatch), une fois ce fichier présent sur master.
+name: Références visuelles
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+jobs:
+  references:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'visuel-references'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run e2e:visuel -- --update-snapshots=all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visuel-references
+          path: parcours/visuel/__references__/
+          if-no-files-found: error
+          retention-days: 7

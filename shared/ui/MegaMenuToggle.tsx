@@ -28,8 +28,8 @@ export default function MegaMenuToggle({ label, children }: { label: string; chi
       >
         {label}
       </button>
-      {/* Sous la barre du header (56 px), comme dans l'ancien header, sans toucher au CSS global. */}
-      <div hidden={!open} onKeyDown={closeOnEscape} style={{ position: 'absolute', top: 56, left: 0, right: 0, zIndex: 10 }}>
+      {/* Sous le header (`.header` en position relative) : le header peut passer sur deux lignes à 375 px (module 13). */}
+      <div hidden={!open} onKeyDown={closeOnEscape} style={{ position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 10 }}>
         {children}
       </div>
     </>

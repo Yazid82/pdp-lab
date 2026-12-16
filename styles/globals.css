@@ -29,3 +29,30 @@ body { margin: 0; font-family: system-ui, sans-serif; color: #222; }
 .footer ul { list-style: none; padding: 0; }
 .small { font-size: 12px; color: #666; }
 @media (max-width: 700px) { .pdp, .footer-grid, .megamenu { grid-template-columns: 1fr; } }
+
+/* Module 13, lot V1 (docs/revue-visuelle-pdp.md, écarts 1, 2, 3 et 10). */
+/* Header : les éléments passent à la ligne entre eux, jamais à l'intérieur (écart 10). Le méga-menu
+   est ancré sous le header (MegaMenuToggle, top: 100 %), quelle que soit sa hauteur. */
+.header { position: relative; }
+.header-row { flex-wrap: wrap; height: auto; min-height: 56px; row-gap: 4px; padding-top: 8px; padding-bottom: 8px; }
+.header-row > a, .header-row > button, .header-row > span a, .cart { white-space: nowrap; }
+/* Colonnes de la PDP compressibles : une image en erreur (largeur 600) ne les élargit plus (écarts 1, 2). */
+.pdp { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pdp > * { min-width: 0; }
+.pdp h1 { overflow-wrap: anywhere; }
+/* Vignettes : 6 colonnes compressibles, toujours dans l'écran (écart 3). */
+.thumbs { display: grid; grid-template-columns: repeat(6, minmax(0, 80px)); }
+.thumbs img { display: block; width: 100%; height: auto; }
+/* Libellé « Quantité » centré sur le champ (écart 10) ; bouton sur une ligne. */
+.buy { align-items: center; flex-wrap: wrap; }
+.buy button { white-space: nowrap; }
+@media (max-width: 700px) {
+  .pdp { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  /* Image principale moins haute sur mobile [PO, 16/12] : bouton panier visible sans défiler à 375 × 667. */
+  .gallery > img { display: block; width: auto; max-height: 200px; margin: 0 auto; }
+  .thumbs { margin-top: 8px; }
+  .breadcrumb { margin: 8px 0; }
+  .pdp h1 { font-size: 22px; margin: 0 0 4px; }
+  .pdp .ref { margin: 0 0 8px; }
+  .pdp .aside p { margin: 8px 0; }
+}

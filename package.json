@@ -15,6 +15,7 @@
     "test": "vitest run",
     "check": "npm run lint && npm test && npm run build && npm run measure:gate",
     "e2e:tests": "playwright test -c parcours/parcours.config.ts",
+    "e2e:visuel": "playwright test -c parcours/visuel/visuel.config.ts",
     "measure:gate": "node scripts/measure-gate.mjs",
     "mutation": "stryker run"
   },
