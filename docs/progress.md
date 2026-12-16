@@ -1,16 +1,17 @@
 # Avancement
-État (2026-12-16) : migration terminée (50/50 critères), bascule faite ; la PDP `/fr/produit/[slug]/[code]` est servie par `app/`. Modules 10 (mutation, verrou des tests) et 11 (CI bloquante, ESLint) clos ; branches `ci-bloquante` et `lint-sans-contournement` fusionnées (PR #1, #3).
-Lot livraison offerte (branche `lot-livraison-offerte`, commitée, **non poussée**) : message sous le prix selon prix HT × quantité (seuil 100,00 €), anonyme et connecté ; rien sans prix ou si non vendable. Voir docs/architecture.md, « Livraison offerte ».
-- Commits : tests rouges (`e26af36`), correction U+00A0 des tests (`f25a088`), code (`feat(livraison)`).
-- `npm run check` vert (205 unitaires, payload RSC 33,6 Ko anonyme / 33,7 Ko C1-C2, aucune fuite) ; `e2e` 28/28, `e2e:after` 15/15, `e2e:tests` 16/16 ; mutation 98,73 % (`freeShipping.ts` 100 %).
-- Non vérifié : rendu réel sur votre serveur 3000 (`npm run measure`) ; la CI GitHub (rien de poussé) ; gitleaks en local.
-Décisions (2026-12-15) :
-- Message en `role="status"`, sans attribut `aria-live` (filet erreurs-panier) ; quantité invalide → zone vide ; 100,00 € pile → offerte.
-- Format `Intl` fr-FR (U+00A0 avant €) ; tests corrigés en ce sens, verrou levé pour cette seule correction.
-- Commande refusée par un hook alors que l'action est autorisée : la découper en commandes simples, sans demander, et le signaler (CLAUDE.md).
-- Rappels : dépendances accordées (Testing Library, jsdom, axe, Stryker, fast-check) ; `e2e/` figé, nouveaux e2e dans `parcours/` ; chaque test prouvé (rouge, annulation, vert, `git diff` propre) ; exceptions ESLint seulement dans `eslint.config.mjs`.
+État (2026-12-16) : migration terminée (50/50 critères), bascule faite, PDP servie par `app/`. Modules 10, 11 et lot livraison offerte fusionnés (PR #1, #3, #4).
+Module 13, correction visuelle (branche `lot-correction-visuelle`, non poussée). Écarts : docs/revue-visuelle-pdp.md.
+- V0 fait (`bcc40a1`) : 120 PNG locaux `public/img/produits`, générés par `scripts/generate-data.mjs` ; plus de picsum. `npm run check` vert (payload 33,5 Ko), e2e 28/28, e2e:after 15/15, e2e:tests 16/16.
+- V1 tests rouges commités (`29b2239`) : `parcours/mise-en-page.spec.ts`, 90 tests, 33 rouges / 57 verts (verts vus rouges par casse CSS annulée). **En attente du verrou** (utilisateur), puis correction des écarts 1, 2, 3 et 10 (CSS ; image principale moins haute sur mobile, ordre des blocs inchangé [PO, 16/12]).
+- `e2e:tests` est rouge sur cette branche tant que V1 n'est pas corrigé.
+- V2 à venir : `toHaveScreenshot`, références générées sous Linux dans l'image Docker Playwright (méthode validée).
+Décisions :
+- [PO, 16/12] écart 4 : message de livraison gardé sur un produit en rupture (commandable) ; ticket à revoir.
+- [PO, 16/12] V1 : on peut réduire la hauteur de l'image principale sur mobile, pas changer l'ordre des blocs.
+- Rappels : `e2e/` figé, nouveaux e2e dans `parcours/` ; chaque test prouvé (rouge, annulation, vert, `git diff` propre) ; commande refusée mais action autorisée → la découper, le signaler.
 Tickets à venir :
-- Format du prix : le prix affiche « 313.99 € » (point) alors que le message de livraison est en fr-FR (« 12,50 € ») ; à harmoniser (les filets attendent le point).
-- Filet erreurs-panier (`e2e/after-migration/erreurs-panier.spec.ts:22`) : `[aria-live]` + `.first()` prendrait toute autre zone live non vide placée avant l'erreur ; à cibler précisément.
-- Hook protect-tests : faux positif quand une commande mélange une écriture sur un fichier de production et un chemin de test en lecture.
-À surveiller : pas de `Vary: Cookie` (CDN) ; `/api/login` ne contrôle pas `back` (S6) ; `lib/http.ts` construit l'URL depuis `Host` (S1) ; `requireUser()` n'existe pas encore.
+- Écart 4 (rupture + livraison offerte, à revoir) ; écart 5 (lien d'évitement) ; écart 6 (alt = nom du produit, demande de modifier FONC-7) ; écart 7 (style du focus) ; écart 8 (arbre d'accessibilité : « ▾ », aria-controls, séparateurs du fil d'Ariane, panier) ; écart 9 (cibles tactiles < 24 px).
+- Format du prix « 313.99 € » (point) vs fr-FR du message de livraison ; les filets attendent le point.
+- Filet erreurs-panier (`e2e/after-migration/erreurs-panier.spec.ts:22`) : `[aria-live]` + `.first()` à cibler précisément.
+- Hook protect-tests : faux positif quand une commande mêle écriture en production et lecture d'un chemin de test.
+À surveiller : pas de `Vary: Cookie` ; `/api/login` ne contrôle pas `back` (S6) ; `lib/http.ts` construit l'URL depuis `Host` (S1) ; `requireUser()` n'existe pas encore.

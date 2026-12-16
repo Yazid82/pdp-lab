@@ -24,3 +24,12 @@ produit en rupture G140804413) et trois largeurs (375, 768 et 1280 px). Captures
   Critère ajouté : bouton « Ajouter au panier » visible sans défiler à 375 × 667, images chargées.
   Moyen autorisé : réduire la hauteur de l'image principale sur mobile ; l'ordre des blocs ne change pas [PO, 16/12].
 - **V2** : captures de référence (`toHaveScreenshot`), générées sous Linux dans l'image Docker Playwright, comme dans la CI.
+
+## Constat après V0 (2026-12-16)
+
+Avec les images locales chargées, la page ne déborde plus à 375 ni à 768 px. Les écarts 1 à 3 ne
+réapparaissent que si les images sont **en erreur** (cas de la revue : picsum bloqué) : page de 550 px à
+375 et de 809 px à 768, titre et bouton coupés. Les tests de V1 couvrent donc les deux situations
+(`parcours/mise-en-page.spec.ts`, variante « images en erreur » par `page.route(...).abort()`).
+Le libellé « Quantité » est décalé de 8,5 px à toutes les largeurs (texte en haut d'une boîte étirée),
+et « Produits ▾ » passe aussi sur 2 lignes à 375 px, comme « Se connecter » sur 3.
