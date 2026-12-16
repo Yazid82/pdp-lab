@@ -12,5 +12,6 @@ Décisions (2026-12-15) :
 Tickets à venir :
 - Format du prix : le prix affiche « 313.99 € » (point) alors que le message de livraison est en fr-FR (« 12,50 € ») ; à harmoniser (les filets attendent le point).
 - Filet erreurs-panier (`e2e/after-migration/erreurs-panier.spec.ts:22`) : `[aria-live]` + `.first()` prendrait toute autre zone live non vide placée avant l'erreur ; à cibler précisément.
+- Rendre `sellable` et `shippingLabels` obligatoires dans `PriceBlock` et `AddToCart` (modifier les anciens tests, avec l'accord de l'utilisateur).
 - Hook protect-tests : faux positif quand une commande mélange une écriture sur un fichier de production et un chemin de test en lecture.
 À surveiller : pas de `Vary: Cookie` (CDN) ; `/api/login` ne contrôle pas `back` (S6) ; `lib/http.ts` construit l'URL depuis `Host` (S1) ; `requireUser()` n'existe pas encore.
