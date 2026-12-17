@@ -136,6 +136,12 @@
 - `PriceSkeleton` réserve une ligne vide de même hauteur (pas de CLS).
 - Tests : `freeShipping.test.ts`, `FreeShippingNotice.test.tsx`, ajouts dans `AddToCart.test.tsx` et `PriceBlock.test.tsx`, `parcours/livraison.spec.ts` (LIVRAISON-1 anonyme G140804408 à 119,99 € → offerte, dès le HTML ; LIVRAISON-2 C1 à 98,39 € → reste 1,61 €, puis quantité 2 → offerte).
 
+## Configuration et interrupteurs (module 17, lot P1, 2026-12-17)
+- Nouvelle couche `shared/config/` : `env.ts` (`server-only`) valide les variables d'env avec zod. `parseEnv(raw)` est pure et testée ; `getEnv()` lit `process.env` une seule fois par processus. Toute nouvelle variable d'env serveur s'ajoute à ce schéma, jamais en `NEXT_PUBLIC_`.
+- Nouvelle forme `instrumentation.ts` (racine) : `register()` appelle `getEnv()` côté Node au démarrage. Une valeur invalide lève une erreur et le serveur ne démarre pas (P1-5, essai réel).
+- `FREE_SHIPPING_ENABLED` : `"true"` ou `"false"` seulement (vide ou autre valeur = erreur), activée si absente. Prise en compte au redémarrage, sans rebuild. `features/product/server/shipping.ts` (`freeShippingLabels(t, env)`) renvoie les libellés ou `undefined` ; la page passe le résultat à `PriceBlock`, donc coupé = aucun message, et ni le flag ni les libellés n'arrivent au navigateur. La place réservée par `PriceSkeleton` reste vide (écart accepté, D3).
+- Derrière un CDN, la coupure n'est visible sur les pages anonymes (`public, s-maxage=3600, stale-while-revalidate=3600`) qu'après purge, sinon jusqu'à 2 h.
+
 ## Images produit locales (module 13, lot V0, 2026-12-16)
 - `public/img/produits/{code}-{n}.png` : 6 vues PNG 600 × 600 par produit, générées et commitées par `scripts/generate-data.mjs` (motifs sans texte, sans dépendance : `node:zlib`). Nouvelle forme de fichier : le dossier `public/` n'existait pas.
 - `lib/backend.ts` → `medias()` renvoie ces chemins ; plus aucune image externe (picsum était bloqué par le navigateur limité à localhost et rendait les filets dépendants d'Internet).
