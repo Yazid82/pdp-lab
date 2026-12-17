@@ -23,6 +23,8 @@ export const backend = {
   },
   async translations() { await wait(60); return translations as Record<string, string>; },
   async menu() { await wait(90); return menu; },
+  // Taille du catalogue (module 17, P2-2) : vérification « catalog » de la route de santé.
+  async catalogSize() { await wait(30); return products.length; },
   async user(customerId?: string) { await wait(70); return (customerId && CUSTOMERS[customerId]) || null; },
   async price(code: string, customerId?: string) {
     await wait(150);

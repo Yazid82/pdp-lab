@@ -2,6 +2,7 @@
 import type { IncomingMessage } from 'http';
 import type { Store } from 'redux';
 import { api, readCookie } from './http';
+import { cartCountFromCookies } from '@/shared/cart/cookie';
 
 export async function initApp(store: Store, req?: IncomingMessage) {
   const [user, translations, menu] = await Promise.all([
@@ -13,5 +14,6 @@ export async function initApp(store: Store, req?: IncomingMessage) {
   if (translations) store.dispatch({ type: 'SET_TRANSLATIONS', payload: translations });
   if (menu) store.dispatch({ type: 'SET_MENU', payload: menu });
   // SEC-3 (L3) : plus de clientSecret en dur, il partait dans le bundle client et dans __NEXT_DATA__.
-  store.dispatch({ type: 'SET_CART_COUNT', payload: Number(readCookie('cartCount', req) ?? 0) });
+  // Module 17, E1 : `cart_count`, sinon `cartCount`, revalidé (une valeur invalide donnait NaN).
+  store.dispatch({ type: 'SET_CART_COUNT', payload: cartCountFromCookies((name) => readCookie(name, req)) });
 }

@@ -1,0 +1,5 @@
+# Fausse alerte generic-api-key (module 17, P2) : à la ligne 7 de shared/health/health.test.ts, au
+# commit 14dc8d4, la constante de test valait un message d'erreur témoin (il ne doit pas sortir dans la
+# réponse de santé), jamais une clé. Valeur remplacée depuis par 'TEMOIN-ERREUR-INTERNE-SANTE' ; cette
+# empreinte couvre l'ancien commit, que gitleaks scanne encore (historique complet en CI).
+14dc8d4e607dc27d520e262a6b4dd00286676805:shared/health/health.test.ts:generic-api-key:7

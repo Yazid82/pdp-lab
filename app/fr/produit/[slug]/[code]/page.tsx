@@ -21,6 +21,8 @@ import Attributes from '@/features/product/components/Attributes';
 import Header, { preloadHeader } from '@/shared/ui/Header';
 import { canonicalProductPath } from '@/features/product/domain/canonical';
 import { isSellable } from '@/features/product/domain/sellable';
+import { freeShippingLabels } from '@/features/product/server/shipping';
+import { getEnv } from '@/shared/config/env';
 
 type Props = { params: Promise<{ slug: string; code: string }> };
 
@@ -62,10 +64,8 @@ export default async function ProductPage({ params }: Props) {
     inStock: t('product.stock'),
     outOfStock: t('product.outOfStock'),
   };
-  const shippingLabels = {
-    free: t('product.shipping.free'),
-    remaining: t('product.shipping.remaining'),
-  };
+  // Interrupteur FREE_SHIPPING_ENABLED (module 17, P1) : coupé → aucun libellé, donc aucun message.
+  const shippingLabels = freeShippingLabels(t, getEnv());
   const cartLabels = {
     quantity: t('product.quantity'),
     submit: t('product.addToCart'),

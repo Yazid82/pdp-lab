@@ -12,9 +12,14 @@ function setCartCookie(value: string) {
   document.cookie = `cartCount=${value}; path=/`;
 }
 
+function setCookie(name: string, value: string) {
+  document.cookie = `${name}=${value}; path=/`;
+}
+
 afterEach(() => {
   cleanup();
   document.cookie = 'cartCount=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+  document.cookie = 'cart_count=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
 });
 
 describe('CartCount', () => {
@@ -46,6 +51,37 @@ describe('CartCount', () => {
         <CartCount label="Panier" />
       </Provider>,
     );
+    expect(await screen.findByText('Panier (0)')).toBeTruthy();
+  });
+});
+
+// Lecture double, étape E1 (module 17, P3) : cart_count l'emporte, même invalide ; sinon cartCount.
+describe('CartCount : lecture double du cookie (E1)', () => {
+  function renderMounted() {
+    render(
+      <Provider store={makeStore()}>
+        <CartCount label="Panier" />
+      </Provider>,
+    );
+  }
+
+  it('C1 (P3-2) : seulement cart_count=5 → « Panier (5) »', async () => {
+    setCookie('cart_count', '5');
+    renderMounted();
+    expect(await screen.findByText('Panier (5)')).toBeTruthy();
+  });
+
+  it('C2 (P3-3) : cart_count=5 et cartCount=3 → « Panier (5) »', async () => {
+    setCookie('cart_count', '5');
+    setCookie('cartCount', '3');
+    renderMounted();
+    expect(await screen.findByText('Panier (5)')).toBeTruthy();
+  });
+
+  it('C3 (P3-4) : cart_count invalide et cartCount=3 → « Panier (0) »', async () => {
+    setCookie('cart_count', 'abc');
+    setCookie('cartCount', '3');
+    renderMounted();
     expect(await screen.findByText('Panier (0)')).toBeTruthy();
   });
 });
