@@ -86,6 +86,7 @@ d'abord, puis un arrêt pour que tu poses le verrou, puis le code.
   injectées : lecture produit, traductions, `BUILD_ID`), avec un délai maximal par vérification.
 - `shared/health/health.test.ts` (nouveau).
 - `app/api/health/route.ts` (nouveau) : `GET`, route fine qui branche les vraies dépendances.
+- `app/api/health/route.test.ts` (nouveau) : la route sur le vrai faux-backend (R1, R2), puis `lib/backend` remplacé pour simuler une panne (R3).
 - `parcours/sante.spec.ts` (nouveau).
 - `docs/architecture.md`.
 
