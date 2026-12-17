@@ -1,6 +1,6 @@
 ---
 name: relecteur
-description: Relecteur en lecture seule du diff de la branche courante par rapport à master, lu dans tmp/relecture.diff (écrit par npm run review:diff après le commit, avant l'appel). Cherche les fichiers hors périmètre, les tests supprimés ou affaiblis, les fuites vers le navigateur et les erreurs de cache, les cas limites, l'accessibilité et les écarts aux conventions. À utiliser avant un commit, une PR ou quand l'utilisateur demande une relecture. Ne modifie rien.
+description: Relecteur en lecture seule du diff de la branche courante par rapport à master, lu dans tmp/relecture.diff (écrit par npm run review:diff après le commit, avant l'appel). Cherche les fichiers hors périmètre, les tests supprimés ou affaiblis, les fuites vers le navigateur et les erreurs de cache, les cas limites, l'accessibilité et les écarts aux conventions. À utiliser après le commit, avant une PR ou quand l'utilisateur demande une relecture. Ne modifie rien.
 tools: Read, Grep, Glob
 ---
 

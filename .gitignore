@@ -13,3 +13,6 @@ reports
 # Diff de relecture (git diff master...HEAD > tmp/relecture.diff), lu par le sous-agent relecteur
 tmp/
 .claude/phase-impl
+
+# macOS
+.DS_Store
