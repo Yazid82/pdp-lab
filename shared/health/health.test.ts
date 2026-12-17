@@ -4,7 +4,7 @@ import { checkHealth, parseProbe, type HealthDeps } from './health';
 // Route de santé (module 17, P2) : logique pure, dépendances injectées. Les échecs sont simulés par
 // les dépendances (exception, délai dépassé, donnée absente), pas par le domaine.
 
-const SECRET = 'boom-detail-interne-42';
+const SECRET = 'TEMOIN-ERREUR-INTERNE-SANTE';
 
 function deps(over: Partial<HealthDeps> = {}): HealthDeps {
   return {
