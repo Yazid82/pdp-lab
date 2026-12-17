@@ -129,6 +129,7 @@ Deux commits séparés : E1 puis E2. Chaque commit doit pouvoir être déployé 
   : `CART_COOKIE = 'cart_count'`, `LEGACY_CART_COOKIE = 'cartCount'`,
   `pickCartCount(nouveau, ancien)`.
 - `shared/cart/cookie.test.ts` (nouveau).
+- `features/product/server/cartCountRule.test.ts` (nouveau) : une seule table de cas « entier ≥ 0 », lancée contre `toCartCount` et `parseCartCount`, pour que les deux règles restent d'accord (`'1e3'` → 1000 des deux côtés, comportement actuel figé) [Utilisateur, 17/12].
 - `features/product/server/cartSchema.ts` (`parseCartCount` réutilise la règle commune),
   `features/product/server/actions.ts`, `features/product/server/actions.test.ts`.
 - `shared/ui/CartCount.tsx`, `shared/ui/CartCount.test.tsx`.

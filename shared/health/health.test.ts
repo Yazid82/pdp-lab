@@ -72,19 +72,27 @@ describe('checkHealth : disponibilité (P2-2, P2-3)', () => {
 });
 
 describe('checkHealth : vérifications en parallèle', () => {
-  it('H10 : trois vérifications de 100 ms → environ 100 ms, pas 300', async () => {
-    const slow = <T,>(value: T) => () => new Promise<T>((resolve) => setTimeout(() => resolve(value), 100));
-    const d = deps({
-      product: slow({ code: 'G140804400' }),
-      translations: slow({ 'product.shipping.free': 'Livraison offerte' }),
-      catalogSize: slow(20),
-      timeoutMs: 1000,
-    });
-    const start = performance.now();
-    const result = await checkHealth('ready', d);
-    const elapsed = performance.now() - start;
+  it('H10 : les trois vérifications sont en cours en même temps (3 à la fois, pas 1)', async () => {
+    // On compte les vérifications en cours, sans mesurer le temps (pas de faux rouge en CI).
+    let inFlight = 0;
+    let maxInFlight = 0;
+    const tracked = <T,>(value: T) => async () => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      inFlight -= 1;
+      return value;
+    };
+    const result = await checkHealth(
+      'ready',
+      deps({
+        product: tracked({ code: 'G140804400' }),
+        translations: tracked({ 'product.shipping.free': 'Livraison offerte' }),
+        catalogSize: tracked(20),
+      }),
+    );
     expect(result.httpStatus).toBe(200);
-    expect(elapsed).toBeLessThan(200); // en série : ≥ 300 ms
+    expect(maxInFlight).toBe(3); // l'une après l'autre : 1
   });
 });
 

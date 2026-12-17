@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cartCountFromCookies, pickRawCartCookie, readCookieValue, toCartCount } from './cookie';
+import { cartCountFromCookies, pickRawCartCookie, readCookieValue } from './cookie';
 
 // Cookie panier, étape E1 « lecture double » (module 17, P3) : `cart_count` l'emporte, même invalide
 // [Utilisateur, 17/12] ; sinon `cartCount` ; valeur revalidée (entier ≥ 0, sinon 0, S5).
@@ -43,19 +43,8 @@ describe('pickRawCartCookie (règle de choix)', () => {
   });
 });
 
-describe('toCartCount (revalidation, S5)', () => {
-  it.each([
-    ['0', 0],
-    ['3', 3],
-    ['42', 42],
-  ])('K9 : « %s » → %i', (raw, expected) => {
-    expect(toCartCount(raw)).toBe(expected);
-  });
-
-  it.each(['abc', '-4', '2.5', '', undefined])('K10 (P3-4) : « %s » → 0', (raw) => {
-    expect(toCartCount(raw)).toBe(0);
-  });
-});
+// toCartCount : table de cas commune avec parseCartCount (serveur), dans
+// features/product/server/cartCountRule.test.ts, pour que les deux règles restent d'accord.
 
 describe('cartCountFromCookies (navigateur et accueil, P3-6)', () => {
   const jar = (cookies: Partial<Record<string, string>>) => (name: string) => cookies[name];
