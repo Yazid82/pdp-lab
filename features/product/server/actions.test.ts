@@ -79,6 +79,28 @@ describe('addToCart : succès (ACT-3)', () => {
   });
 });
 
+describe('addToCart : lecture double du cookie, E1 (module 17, P3-5)', () => {
+  const written = expect.objectContaining({ path: '/', sameSite: 'lax', httpOnly: false });
+
+  it('A1 (P3-2) : seulement cart_count=5 → 7, écrit encore seulement cartCount', async () => {
+    jar.set('cart_count', '5');
+    expect(await addToCart({ code: 'G140804400', qty: 2 })).toEqual({ ok: true, count: 7 });
+    expect(setCalls).toEqual([{ name: 'cartCount', value: '7', options: written }]);
+  });
+
+  it('A2 (P3-3) : cart_count=5 et cartCount=3 → cart_count l’emporte, 7', async () => {
+    jar.set('cart_count', '5');
+    jar.set('cartCount', '3');
+    expect(await addToCart({ code: 'G140804400', qty: 2 })).toEqual({ ok: true, count: 7 });
+  });
+
+  it('A3 (P3-4) : cart_count invalide et cartCount=3 → repart de 0, 2', async () => {
+    jar.set('cart_count', 'abc');
+    jar.set('cartCount', '3');
+    expect(await addToCart({ code: 'G140804400', qty: 2 })).toEqual({ ok: true, count: 2 });
+  });
+});
+
 describe('addToCart : aucun détail interne (ACT-4)', () => {
   it('ne renvoie ni champ produit, ni stack, ni message zod brut', async () => {
     const results = [
