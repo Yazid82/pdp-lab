@@ -138,7 +138,7 @@
 
 ## Configuration et interrupteurs (module 17, lot P1, 2026-12-17)
 - Nouvelle couche `shared/config/` : `env.ts` (`server-only`) valide les variables d'env avec zod. `parseEnv(raw)` est pure et testée ; `getEnv()` lit `process.env` une seule fois par processus. Toute nouvelle variable d'env serveur s'ajoute à ce schéma, jamais en `NEXT_PUBLIC_`.
-- Nouvelle forme `instrumentation.ts` (racine) : `register()` appelle `getEnv()` côté Node au démarrage. Une valeur invalide lève une erreur et le serveur ne démarre pas (P1-5, essai réel).
+- Nouvelle forme `instrumentation.ts` (racine) : `register()` appelle `getEnv()` côté Node au démarrage. Next 15.5.29 attrape une erreur levée dans `register()` et continue de servir des 500 avec un processus vivant [Essai, 2026-12-17] : l'erreur est donc écrite dans la console, puis `process.exit(1)`. Une valeur invalide (vide comprise) fait sortir `next start` avec le code 1, sans rien sur le port (P1-5, essai réel).
 - `FREE_SHIPPING_ENABLED` : `"true"` ou `"false"` seulement (vide ou autre valeur = erreur), activée si absente. Prise en compte au redémarrage, sans rebuild. `features/product/server/shipping.ts` (`freeShippingLabels(t, env)`) renvoie les libellés ou `undefined` ; la page passe le résultat à `PriceBlock`, donc coupé = aucun message, et ni le flag ni les libellés n'arrivent au navigateur. La place réservée par `PriceSkeleton` reste vide (écart accepté, D3).
 - Derrière un CDN, la coupure n'est visible sur les pages anonymes (`public, s-maxage=3600, stale-while-revalidate=3600`) qu'après purge, sinon jusqu'à 2 h.
 
