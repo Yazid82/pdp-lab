@@ -17,6 +17,7 @@
     "e2e:tests": "playwright test -c parcours/parcours.config.ts",
     "e2e:visuel": "playwright test -c parcours/visuel/visuel.config.ts",
     "measure:gate": "node scripts/measure-gate.mjs",
+    "review:diff": "node scripts/review-diff.mjs",
     "mutation": "stryker run"
   },
   "dependencies": {

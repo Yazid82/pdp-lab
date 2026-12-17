@@ -28,6 +28,10 @@ App Next (Pages Router) + TypeScript strict : site e-commerce avec des fiches pr
 - Route temporaire : /fr/produit-next/[slug]/[code], jusqu'à la bascule.
 - Exercice et critères de réussite : README.md
 
+## Relecture
+- Le sous-agent relecteur (.claude/agents/relecteur.md) n'a que Read, Grep et Glob : il ne lance aucune commande.
+- Pour une relecture : commiter, puis npm run review:diff, puis appeler le relecteur.
+
 ## Fin de tâche
 Résume : fichiers modifiés, commandes lancées et leur résultat, ce qui n'est pas testé, doutes.
 Si tu as ajouté une couche, changé une frontière ou créé une nouvelle forme de fichier,
