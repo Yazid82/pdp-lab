@@ -107,6 +107,17 @@ d'abord, puis un arrêt pour que tu poses le verrou, puis le code.
 7. **P2-7** : `?probe=` avec une autre valeur → traitée comme une demande de disponibilité. La query
    est validée par zod.
 
+### Résultats P2 [Essai, 2026-12-17]
+- B1, H1 à H9, R1 à R3 (18 cas) : vus rouges sur leur assertion (squelettes), puis 16 casses du code de
+  production. Chacun des 18 cas a été vu rouge au moins une fois, puis vert après annulation, avec
+  `git diff` propre.
+- Suite complète : 278 tests sur 278, lint 0 erreur, typecheck et build verts (`ƒ /api/health`).
+- Essai réel, port 3100 : `?probe=live` → 200 en 61 ms. Disponibilité → 200 avec trois `ok`, en 127 ms
+  (avec les délais simulés du faux backend). Avec les cookies `customerId=C1; cartCount=3` → même
+  réponse. `?probe=autre` → disponibilité. Partout : `Cache-Control: no-store`, aucun `Set-Cookie`,
+  `buildId` égal à `.next/BUILD_ID`. Témoin : la PDP garde `public, s-maxage=3600, …` (middleware
+  inchangé).
+
 ---
 
 ## Lot P3 : cookie `cartCount` → `cart_count` (étendre)

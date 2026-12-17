@@ -142,6 +142,13 @@
 - `FREE_SHIPPING_ENABLED` : `"true"` ou `"false"` seulement (vide ou autre valeur = erreur), activée si absente. Prise en compte au redémarrage, sans rebuild. `features/product/server/shipping.ts` (`freeShippingLabels(t, env)`) renvoie les libellés ou `undefined` ; la page passe le résultat à `PriceBlock`, donc coupé = aucun message, et ni le flag ni les libellés n'arrivent au navigateur. La place réservée par `PriceSkeleton` reste vide (écart accepté, D3).
 - Derrière un CDN, la coupure n'est visible sur les pages anonymes (`public, s-maxage=3600, stale-while-revalidate=3600`) qu'après purge, sinon jusqu'à 2 h.
 
+## Route de santé (module 17, lot P2, 2026-12-17)
+- Nouvelle forme `app/api/` : `app/api/health/route.ts`, premier route handler de App Router. Route fine, `force-dynamic`, hors du matcher du middleware (`/fr/produit/:path*`) : ni Cache-Control public, ni cookie lu ou posé.
+- Nouvelle couche `shared/health/` : `health.ts` (`server-only`), logique pure à dépendances injectées. `parseProbe` (zod : seul `probe=live` donne la vivacité, tout le reste la disponibilité) et `checkHealth(probe, deps)`.
+- Vivacité : 200 `{status, buildId}`, sans appel au backend. Disponibilité : `backend` (`getProduct('G140804400')`, même chemin que la PDP), `translations` (clé `product.shipping.free`), `catalog` (`backend.catalogSize()`, ajouté à `lib/backend.ts`). Chaque vérification a un délai maximal (2 s) ; exception, `null` ou délai dépassé → `ko` et 503. Le corps ne dit que `ok` ou `ko`, sans message ni pile.
+- `Cache-Control: no-store` sur toutes les réponses. `buildId` = contenu de `.next/BUILD_ID` (`'unknown'` s'il est illisible) : il montre quelle version répond, par exemple après un retour arrière.
+- Tests : `shared/health/health.test.ts` (logique), `shared/health/catalogSize.test.ts` (dans `shared/`, car vitest n'inclut pas `lib/`), `app/api/health/route.test.ts` (vraie route ; `lib/backend` remplacé par `vi.doMock` pour la panne).
+
 ## Images produit locales (module 13, lot V0, 2026-12-16)
 - `public/img/produits/{code}-{n}.png` : 6 vues PNG 600 × 600 par produit, générées et commitées par `scripts/generate-data.mjs` (motifs sans texte, sans dépendance : `node:zlib`). Nouvelle forme de fichier : le dossier `public/` n'existait pas.
 - `lib/backend.ts` → `medias()` renvoie ces chemins ; plus aucune image externe (picsum était bloqué par le navigateur limité à localhost et rendait les filets dépendants d'Internet).
