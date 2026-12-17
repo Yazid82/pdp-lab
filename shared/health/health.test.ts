@@ -71,6 +71,23 @@ describe('checkHealth : disponibilité (P2-2, P2-3)', () => {
   });
 });
 
+describe('checkHealth : vérifications en parallèle', () => {
+  it('H10 : trois vérifications de 100 ms → environ 100 ms, pas 300', async () => {
+    const slow = <T,>(value: T) => () => new Promise<T>((resolve) => setTimeout(() => resolve(value), 100));
+    const d = deps({
+      product: slow({ code: 'G140804400' }),
+      translations: slow({ 'product.shipping.free': 'Livraison offerte' }),
+      catalogSize: slow(20),
+      timeoutMs: 1000,
+    });
+    const start = performance.now();
+    const result = await checkHealth('ready', d);
+    const elapsed = performance.now() - start;
+    expect(result.httpStatus).toBe(200);
+    expect(elapsed).toBeLessThan(200); // en série : ≥ 300 ms
+  });
+});
+
 describe('checkHealth : buildId (P2-5)', () => {
   it('H8 : BUILD_ID illisible → "unknown", et la sonde répond quand même', async () => {
     const result = await checkHealth('live', deps({ buildId: async () => { throw new Error(SECRET); } }));
