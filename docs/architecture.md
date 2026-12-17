@@ -149,6 +149,13 @@
 - `Cache-Control: no-store` sur toutes les réponses. `buildId` = contenu de `.next/BUILD_ID` (`'unknown'` s'il est illisible) : il montre quelle version répond, par exemple après un retour arrière.
 - Tests : `shared/health/health.test.ts` (logique), `shared/health/catalogSize.test.ts` (dans `shared/`, car vitest n'inclut pas `lib/`), `app/api/health/route.test.ts` (vraie route ; `lib/backend` remplacé par `vi.doMock` pour la panne).
 
+## Cookie panier : `cartCount` → `cart_count` (module 17, lot P3)
+- Renommage par « étendre puis contracter » (plan complet, E3 et E4 compris : `docs/lots/module-17.md`). **État : E1, lecture double.** Les trois lecteurs lisent `cart_count`, sinon `cartCount` ; l'action écrit encore seulement `cartCount`.
+- Nouvelle couche `shared/cart/` : `cookie.ts`, sans `server-only` et sans zod (il est importé par l'îlot client). Il contient les noms (`CART_COOKIE`, `LEGACY_CART_COOKIE`), `readCookieValue` (en-tête `Cookie` ou `document.cookie`), `pickRawCartCookie` (`cart_count` présent l'emporte, même invalide [Utilisateur, 17/12]), `toCartCount` (entier ≥ 0, sinon 0) et `cartCountFromCookies`.
+- Lecteurs : la server action (`pickRawCartCookie`, puis revalidation zod par `parseCartCount`), l'îlot `shared/ui/CartCount.tsx` et l'accueil `lib/initApp.ts` (`cartCountFromCookies`). Sur l'accueil, une valeur invalide donne désormais 0, et non plus `NaN`.
+- La règle « entier ≥ 0 » existe en deux exemplaires (zod côté serveur, `toCartCount` côté client). `features/product/server/cartCountRule.test.ts` lance une seule table de cas contre les deux (`'1e3'` → 1000 des deux côtés : comportement actuel figé).
+- Le Cache-Control ne dépend pas du cookie panier (seulement de `customerId`). Les filets `e2e/` posent `cartCount=3` et restent verts sans être modifiés.
+
 ## Images produit locales (module 13, lot V0, 2026-12-16)
 - `public/img/produits/{code}-{n}.png` : 6 vues PNG 600 × 600 par produit, générées et commitées par `scripts/generate-data.mjs` (motifs sans texte, sans dépendance : `node:zlib`). Nouvelle forme de fichier : le dossier `public/` n'existait pas.
 - `lib/backend.ts` → `medias()` renvoie ces chemins ; plus aucune image externe (picsum était bloqué par le navigateur limité à localhost et rendait les filets dépendants d'Internet).

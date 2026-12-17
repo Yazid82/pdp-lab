@@ -25,7 +25,7 @@ export type AddToCartResult =
   | { ok: false; error: 'VALIDATION'; fieldErrors: Record<string, string> }
   | { ok: false; error: 'NOT_FOUND' };
 
-/** Cookie `cartCount` lu côté serveur : modifiable par le client (S5, R5), donc revalidé. */
+/** Cookie du compteur panier lu côté serveur : modifiable par le client (S5, R5), donc revalidé. */
 const cartCountSchema = z.coerce.number().int().min(0);
 
 export function parseCartCount(raw: string | undefined): number {

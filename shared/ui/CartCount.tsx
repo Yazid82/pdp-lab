@@ -2,12 +2,11 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import type { RootState } from '@/lib/store';
+import { cartCountFromCookies, readCookieValue } from '@/shared/cart/cookie';
 
-/** Cookie `cartCount` du navigateur : entier ≥ 0, sinon 0 (il est modifiable par le client, R5). */
+/** Cookie du compteur (`cart_count`, sinon `cartCount`, module 17 E1) : entier ≥ 0, sinon 0 (R5). */
 function readCartCookie(): number {
-  const match = document.cookie.match(/(?:^|; )cartCount=([^;]*)/);
-  const value = match ? Number(decodeURIComponent(match[1])) : 0;
-  return Number.isInteger(value) && value >= 0 ? value : 0;
+  return cartCountFromCookies((name) => readCookieValue(document.cookie, name));
 }
 
 /**

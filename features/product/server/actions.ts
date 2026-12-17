@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { isSellable } from '@/features/product/domain/sellable';
 import { getT } from '@/shared/i18n/server';
 import { getProduct } from './product';
+import { CART_COOKIE, LEGACY_CART_COOKIE, pickRawCartCookie } from '@/shared/cart/cookie';
 import { addToCartSchema, parseCartCount, toFieldErrors, type AddToCartResult } from './cartSchema';
 
 /**
@@ -11,7 +12,8 @@ import { addToCartSchema, parseCartCount, toFieldErrors, type AddToCartResult } 
  * - Entrée validée par zod ; jamais d'exception vers l'UI [Conv].
  * - Anonyme accepté. isSellable ne dépend pas encore du client (D9) : customerId n'est pas lu ici
  *   tant que la règle n'est pas durcie.
- * - Le compteur est écrit dans le cookie `cartCount`, lisible par le client (D2), revalidé (S5).
+ * - Le compteur est lu dans `cart_count`, sinon `cartCount` (module 17, E1), revalidé (S5) ; il est
+ *   écrit dans le cookie `cartCount`, lisible par le client (D2).
  * - La réponse ne contient aucun détail interne (ACT-4).
  */
 export async function addToCart(input: unknown): Promise<AddToCartResult> {
@@ -27,8 +29,9 @@ export async function addToCart(input: unknown): Promise<AddToCartResult> {
     if (!product || !isSellable(product)) return { ok: false, error: 'NOT_FOUND' };
 
     const store = await cookies();
-    const count = parseCartCount(store.get('cartCount')?.value) + qty;
-    store.set('cartCount', String(count), { path: '/', sameSite: 'lax', httpOnly: false });
+    const raw = pickRawCartCookie(store.get(CART_COOKIE)?.value, store.get(LEGACY_CART_COOKIE)?.value);
+    const count = parseCartCount(raw) + qty;
+    store.set(LEGACY_CART_COOKIE, String(count), { path: '/', sameSite: 'lax', httpOnly: false });
     return { ok: true, count };
   } catch {
     // Panne du backend : même réponse qu'un produit introuvable, sans détail (ACT-4).
