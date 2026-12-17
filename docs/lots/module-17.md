@@ -86,6 +86,8 @@ d'abord, puis un arrêt pour que tu poses le verrou, puis le code.
   injectées : lecture produit, traductions, `BUILD_ID`), avec un délai maximal par vérification.
 - `shared/health/health.test.ts` (nouveau).
 - `app/api/health/route.ts` (nouveau) : `GET`, route fine qui branche les vraies dépendances.
+- `lib/backend.ts` : `backend.catalogSize()` (nombre de produits), pour que la santé passe par le même chemin que l'application [Utilisateur, 17/12].
+- `shared/health/catalogSize.test.ts` (nouveau, B1) : dans `shared/`, car vitest n'inclut pas `lib/`.
 - `app/api/health/route.test.ts` (nouveau) : la route sur le vrai faux-backend (R1, R2), puis `lib/backend` remplacé pour simuler une panne (R3).
 - `parcours/sante.spec.ts` (nouveau).
 - `docs/architecture.md`.
@@ -94,7 +96,7 @@ d'abord, puis un arrêt pour que tu poses le verrou, puis le code.
 1. **P2-1, vivacité** : `GET /api/health?probe=live` → 200 `{status:'ok', buildId}`, sans appel au backend.
 2. **P2-2, disponibilité** : `GET /api/health` → 200 `{status:'ok', buildId, checks:{backend:'ok',
    translations:'ok', catalog:'ok'}}`. `backend` lit un produit connu (`G140804400`), `translations`
-   vérifie la présence de `product.shipping.free`, `catalog` vérifie que le catalogue n'est pas vide.
+   vérifie la présence de `product.shipping.free`, `catalog` vérifie que le catalogue n'est pas vide (`backend.catalogSize()`).
 3. **P2-3** : une vérification échoue (exception ou délai dépassé) → 503, avec la vérification en
    `'ko'`. Le corps ne contient ni message d'erreur, ni pile, ni donnée interne.
 4. **P2-4** : `Cache-Control: no-store` sur toutes les réponses (200 et 503).
