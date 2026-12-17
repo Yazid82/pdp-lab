@@ -157,18 +157,6 @@ Deux commits séparés : E1 puis E2. Chaque commit doit pouvoir être déployé 
    par P3-7.
 10. **P3-10** : `npm run check` vert, et aucun nom de cookie de plus dans le HTML ou le RSC.
 
-### Résultats P3 [Essai, 2026-12-17]
-- E1 : 15 casses du code de production (règle de choix, revalidation, action, îlot, et `parseCartCount`
-  pour la table commune). Chacune rouge sur le test visé, puis verte après annulation. Les 8 cas E1 du
-  parcours `cookie-panier` sont verts (lancés par toi). Les filets `e2e/` sont verts sans modification.
-- E2 : deux tests existants renforcés (deux écritures, même valeur, mêmes attributs, ni `maxAge` ni
-  `expires`) et A5 ajouté. 6 casses (une seule écriture, ordre inversé, valeurs différentes, `httpOnly`,
-  `maxAge`) : chacune rouge, puis verte après annulation. Le parcours E2 a été vu rouge par toi avant le code.
-- **P3-10**, port 3100 : en anonyme, en anonyme avec `cart_count=5; cartCount=3` et en C1 avec les deux
-  cookies, `cart_count` et `cartCount` apparaissent 0 fois dans le HTML et dans le RSC, ni « Panier (5) »
-  ni « (3) », aucun `Set-Cookie`. Cache-Control inchangé (`public` en anonyme, `private, no-store` en C1).
-  `measure` : payload RSC de 33,5 à 33,6 Ko, aucune fuite, aucune slice.
-
 ---
 
 ## Sur papier : E3 et E4 (non retenus pour ce module)
