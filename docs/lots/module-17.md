@@ -62,6 +62,21 @@ d'abord, puis un arrêt pour que tu poses le verrou, puis le code.
    `.next/static`.
 9. **P1-9** : `npm run check` est vert (payload < 128 kB, aucune fuite).
 
+### Résultats P1 [Essai, 2026-12-17]
+- T1 à T8 (14 cas) : vus rouges sur leur assertion (squelettes), puis 11 casses du code de production,
+  chacune rouge sur le test visé, puis verte après annulation, avec `git diff` propre.
+- **P1-5** : 1er essai en échec. Next 15.5.29 attrape l'erreur de `register()`, le processus reste
+  vivant et sert des 500 (PDP et accueil). Correction choisie (A) : `process.exit(1)` dans
+  `instrumentation.ts`. 2e essai : `FREE_SHIPPING_ENABLED=oui` → code 1, message nommant la
+  variable, rien sur 3100, aucun processus restant ; même résultat avec une valeur vide.
+- **P1-6** : produit G140804408 (119,99 €), port 3100. Avec `false`, « livraison offerte » apparaît
+  0 fois dans le HTML et dans le RSC, en anonyme comme en C1. Le prix et le bouton sont présents, le
+  payload RSC fait 33,5 Ko, `public` en anonyme et `private, no-store` en C1, aucune fuite. Témoin avec
+  la variable absente : 3 occurrences dans le HTML, 2 dans le RSC.
+- **P1-8** : `FREE_SHIPPING_ENABLED`, `FREE_SHIPPING`, `freeShippingEnabled`, « Configuration
+  invalide » : 0 fichier sur 21 dans `.next/static`.
+- P1-7 et P1-9 : à lancer par toi (`npm run e2e:tests`, `npm run e2e:visuel`, `npm run check`).
+
 ---
 
 ## Lot P2 : route de santé
@@ -163,3 +178,9 @@ tout de suite. Il n'y a pas de CDN dans le labo [Hypothèse] : la coupure y est 
   `docs/bascule.md:139`), `npm run build`, puis redémarrage. Chrono : de la décision jusqu'à
   `/api/health` 200 avec le nouveau `buildId` (P2-5), puis `npm run measure`.
 - Les temps mesurés sont consignés dans cette fiche.
+
+## Tickets
+- **Lockfile du dossier personnel** : au démarrage, Next affiche « inferred your workspace root » et
+  prend `/Users/yazidhassani/package-lock.json` comme racine, au lieu de celui du dépôt [Essai,
+  2026-12-17]. Ça ne vient pas de P1. Deux corrections possibles : `outputFileTracingRoot` dans
+  `next.config.js`, ou supprimer ce lockfile s'il ne sert pas (ta décision, hors dépôt).
