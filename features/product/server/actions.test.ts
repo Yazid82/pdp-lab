@@ -55,13 +55,26 @@ describe('addToCart : produit (ACT-2)', () => {
   });
 });
 
+// Écriture double, étape E2 (module 17, P3-7) : `cart_count` puis `cartCount`, même valeur, mêmes
+// attributs (lisible par le client, D2), cookie de session (ni maxAge ni expires).
+const COOKIE_OPTIONS = expect.objectContaining({ path: '/', sameSite: 'lax', httpOnly: false });
+
+function expectBothWritten(value: string): void {
+  expect(setCalls).toEqual([
+    { name: 'cart_count', value, options: COOKIE_OPTIONS },
+    { name: 'cartCount', value, options: COOKIE_OPTIONS },
+  ]);
+  for (const call of setCalls) {
+    expect(call.options).not.toHaveProperty('maxAge');
+    expect(call.options).not.toHaveProperty('expires');
+  }
+}
+
 describe('addToCart : succès (ACT-3)', () => {
-  it('anonyme : incrémente le cookie cartCount de qty', async () => {
+  it('anonyme : incrémente le compteur de qty, écrit dans les deux cookies (P3-7, P3-8)', async () => {
     jar.set('cartCount', '3');
     expect(await addToCart({ code: 'G140804400', qty: 2 })).toEqual({ ok: true, count: 5 });
-    expect(setCalls).toEqual([
-      { name: 'cartCount', value: '5', options: expect.objectContaining({ path: '/', sameSite: 'lax', httpOnly: false }) },
-    ]);
+    expectBothWritten('5');
   });
 
   it('connecté : même comportement', async () => {
@@ -79,13 +92,11 @@ describe('addToCart : succès (ACT-3)', () => {
   });
 });
 
-describe('addToCart : lecture double du cookie, E1 (module 17, P3-5)', () => {
-  const written = expect.objectContaining({ path: '/', sameSite: 'lax', httpOnly: false });
-
-  it('A1 (P3-2) : seulement cart_count=5 → 7, écrit encore seulement cartCount', async () => {
+describe('addToCart : lecture double (E1) et écriture double (E2) du cookie (module 17, P3)', () => {
+  it('A1 (P3-2, P3-7) : seulement cart_count=5 → 7, écrit dans les deux cookies', async () => {
     jar.set('cart_count', '5');
     expect(await addToCart({ code: 'G140804400', qty: 2 })).toEqual({ ok: true, count: 7 });
-    expect(setCalls).toEqual([{ name: 'cartCount', value: '7', options: written }]);
+    expectBothWritten('7');
   });
 
   it('A2 (P3-3) : cart_count=5 et cartCount=3 → cart_count l’emporte, 7', async () => {
@@ -98,6 +109,13 @@ describe('addToCart : lecture double du cookie, E1 (module 17, P3-5)', () => {
     jar.set('cart_count', 'abc');
     jar.set('cartCount', '3');
     expect(await addToCart({ code: 'G140804400', qty: 2 })).toEqual({ ok: true, count: 2 });
+  });
+
+  it('A5 (P3-7) : cart_count=5 et cartCount=3, ajout de 1 → les deux cookies valent 6', async () => {
+    jar.set('cart_count', '5');
+    jar.set('cartCount', '3');
+    expect(await addToCart({ code: 'G140804400', qty: 1 })).toEqual({ ok: true, count: 6 });
+    expectBothWritten('6');
   });
 });
 

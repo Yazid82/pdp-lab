@@ -2,7 +2,7 @@
 // `cart_count`, sinon `cartCount` ; `cart_count` l'emporte, même invalide. Sur la PDP (îlot CartCount,
 // après hydratation) et sur l'accueil (Pages Router, lib/initApp.ts).
 import { expect, test } from '@playwright/test';
-import { BASE, cartCount, pdpUrl, setCookies, waitHydrated } from '../e2e/helpers';
+import { addToCart, BASE, cartCount, pdpUrl, setCookies, waitHydrated, waitReady } from '../e2e/helpers';
 
 const HOME = new URL('/', BASE).toString();
 
@@ -27,3 +27,17 @@ for (const c of CASES) {
     await expect(page.getByTestId('cart-count')).toContainText(`(${c.expected})`);
   });
 }
+
+// Écriture double, étape E2 (P3-8) : un visiteur qui n'a que l'ancien cookie ajoute au panier ; le
+// navigateur reçoit les deux cookies avec la même valeur, et le compteur suit.
+test('COOKIE-PANIER E2 : seulement cartCount=3, ajout de 2 → cart_count=5 et cartCount=5', async ({ page, context }) => {
+  await setCookies(context, 'cartCount=3');
+  await page.goto(pdpUrl());
+  await waitReady(page);
+  await addToCart(page, '2');
+  await expect.poll(() => cartCount(page)).toBe(5);
+  const jar = Object.fromEntries((await context.cookies()).map((c) => [c.name, c.value]));
+  expect(jar['cart_count']).toBe('5');
+  expect(jar['cartCount']).toBe('5');
+});
+
