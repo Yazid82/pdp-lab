@@ -6,12 +6,12 @@ import ErrorScreen from '@/shared/ui/ErrorScreen';
 type Props = { error: Error & { digest?: string }; reset: () => void };
 
 export default function GlobalError({ error, reset }: Props) {
-  // SQUELETTE (O2, test rouge) : document vide.
-  void error;
-  void reset;
   return (
-    <html>
-      <body />
+    <html lang="fr">
+      <body>
+        <title>Erreur — PDP Lab</title>
+        <ErrorScreen digest={error.digest} onRetry={reset} />
+      </body>
     </html>
   );
 }

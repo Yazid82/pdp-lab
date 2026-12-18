@@ -6,8 +6,5 @@ import ErrorScreen from '@/shared/ui/ErrorScreen';
 type Props = { error: Error & { digest?: string }; reset: () => void };
 
 export default function ProductError({ error, reset }: Props) {
-  // SQUELETTE (O2, test rouge) : n'affiche rien.
-  void error;
-  void reset;
-  return <main className="container" />;
+  return <ErrorScreen digest={error.digest} onRetry={reset} />;
 }
