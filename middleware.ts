@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { cacheControlFor, type PdpOutcome } from '@/shared/http/cacheControl';
 import { PATHNAME_HEADER } from '@/shared/http/backPath';
+import { assignRequestId } from '@/shared/log/requestId';
 import { canonicalProductPath, PRODUCT_BASE } from '@/features/product/domain/canonical';
 import { parseProductParams } from '@/features/product/server/params';
 import { getProduct } from '@/features/product/server/product';
@@ -36,10 +37,13 @@ async function decide(pathname: string): Promise<Decision> {
 // Cache-Control ; la page garde redirect() en filet, avec la même fonction canonicalProductPath.
 // L16 : le chemin demandé est transmis au rendu dans un en-tête de requête, toujours réécrit ici
 // (une valeur envoyée par le client est écrasée). Le Header en fait le retour après connexion.
+// Module 18 (O1) : un identifiant de requête (UUID) est posé de la même façon dans `x-request-id`, pour
+// les logs du rendu et de la server action ; il n'est jamais recopié dans la réponse (cache public, D3).
 // L17a : l'URL temporaire /fr/produit-next/* est redirigée par next.config.js (B3), avant ce middleware.
 export async function middleware(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set(PATHNAME_HEADER, request.nextUrl.pathname);
+  assignRequestId(headers); // module 18, O1 : pour les logs seulement, jamais dans la réponse (D3)
   const decision = await decide(request.nextUrl.pathname);
   const response =
     decision.outcome === 'notFound'

@@ -149,6 +149,48 @@
 - `Cache-Control: no-store` sur toutes les réponses. `buildId` = contenu de `.next/BUILD_ID` (`'unknown'` s'il est illisible) : il montre quelle version répond, par exemple après un retour arrière.
 - Tests : `shared/health/health.test.ts` (logique), `shared/health/catalogSize.test.ts` (dans `shared/`, car vitest n'inclut pas `lib/`), `app/api/health/route.test.ts` (vraie route ; `lib/backend` remplacé par `vi.doMock` pour la panne).
 
+## Logs et traces serveur (module 18, lot O1, 2026-12-18)
+- Nouvelle couche `shared/log/` (plan et critères : `docs/lots/module-18.md`) :
+  - `logger.ts` (`server-only`) : `log(line)` écrit une ligne JSON par événement, sur stdout (`info`) ou sur stderr (`error`).
+    - Règle « identifiants, jamais de contenu » (D2) : `LogLine` est un type fermé, sans champ libre, et `formatLogLine` applique une liste blanche zod à l'exécution.
+    - Une clé inconnue est ignorée et un champ facultatif mal formé est écarté. Un `level`, un `event` ou un `requestId` mal formé est remplacé, jamais recopié.
+    - `errorName(error)` donne le nom de l'erreur, jamais son message.
+    - `getRequestId()` lit l'en-tête de la requête et ne lève jamais d'erreur : hors requête, il génère un nouvel identifiant.
+  - `requestId.ts`, sans `server-only` parce que le middleware l'importe : `assignRequestId(headers)` et `readRequestId(value)` (validation `z.uuid()`, sinon un nouvel UUID).
+  - `requestError.ts` (`server-only`) : `logRequestError`, branché sur `onRequestError`.
+- Interdits dans un log, même en local : `customerId`, `error.message`, `error.stack`, en-têtes, cookies, URL demandée. Le gabarit `routePath` remplace l'URL. Toute nouvelle information passe par un champ ajouté à `LogLine` **et** à sa liste blanche.
+- `x-request-id` : comme `x-pdp-pathname`, le middleware le pose sur la requête et le réécrit toujours. Il n'est jamais renvoyé dans la réponse (D3, cache public). Hors du matcher (`/api/health`), on génère un identifiant.
+- Événements :
+  - `action.add_to_cart` : une ligne par appel, avec l'issue (`ok | validation | not_found | error`), `durationMs`, le `code` validé et `errorName` en cas d'exception. La réponse de l'action ne change pas (ACT-4).
+  - `request.error` : `routeType`, `routePath`, `digest`, `errorName`. Le digest fait le lien avec l'écran d'erreur du visiteur (O2).
+  - `health.ko` : `failedChecks`, en 503 seulement.
+- `instrumentation.ts` exporte aussi `onRequestError`, côté Node seulement, qui délègue à `logRequestError`. `register()` garde son `console.error`, qui écrit le nom de la variable fautive et rien d'autre.
+- `shared/health/health.ts` exporte `CHECK_NAMES`, utilisé par le type `CheckName`, par la liste blanche du logger et par la route.
+- Tests (valeur témoin `TEMOIN-OBS-7f3a`, qui ne doit apparaître dans aucune sortie) : `shared/log/*.test.ts`, `features/product/server/actions.log.test.ts` et `app/api/health/route.log.test.ts`. Ils espionnent `process.stdout.write` et `process.stderr.write`. Les tests existants n'ont pas été modifiés : ils écrivent désormais des lignes JSON dans la sortie de vitest.
+
+## Écrans d'erreur (module 18, lot O2, 2026-12-18)
+- Nouvelles formes : `app/fr/produit/error.tsx` (frontière d'erreur du segment PDP, qui garde le layout : StoreProvider, Footer) et `app/global-error.tsx` (erreur du layout racine, avec ses propres `<html lang="fr">`, `<title>` et `<body>`). Les deux sont des îlots `'use client'`, comme Next l'exige.
+- `shared/ui/ErrorScreen.tsx` : l'écran commun, sans `'use client'`, car il n'est importé que par ces deux îlots.
+  - Props : `digest?` et `onRetry` seulement. **L'erreur n'est jamais transmise**, donc `error.message` et la pile ne peuvent pas s'afficher (D2).
+  - Contenu : une zone `role="alert"` (titre `h1` « Une erreur est survenue », texte générique, « Référence : `<digest>` » si le digest existe) et un bouton `type="button"` « Réessayer » qui appelle `reset`.
+- Le digest relie l'écran du visiteur et la ligne `request.error` du serveur (`shared/log/requestError.ts`). L'essai réel se fait pendant l'incident I4, avec `npm start` : en dev, Next affiche le message.
+- Textes en français écrits en dur, comme `not-found.tsx` : l'îlot client n'a pas `getT` (ticket T6).
+- Limite : une erreur levée dans le middleware (incident I3) répond 500 avant le rendu, sans passer par `error.tsx`.
+- Tests : `app/fr/produit/error.test.tsx` et `app/global-error.test.tsx` (jsdom). Le second rend le composant dans `document`. La valeur témoin est placée dans le message et dans la pile.
+
+## Sonde locale (module 18, lot O3, 2026-12-18)
+- Nouvelle forme `scripts/probe*.mjs`, un outil lancé à la main (`npm run probe -- --url … --interval … --timeout … --threshold …`, durées en secondes). Il ne fait partie ni de `check` ni de la CI.
+  - `probe-lib.mjs` (pur, avec `probe-lib.d.mts` pour les types et `probe-lib.test.ts`) :
+    - `classify` : succès seulement si la réponse est 200 **et** que le corps a `status: "ok"`. Sinon la raison est `http`, `status`, `timeout` ou `network`. Un 503 garde le `buildId` du corps.
+    - `step` : machine à états. Une seule alerte au N-ième échec consécutif (3 par défaut), `probe.recovered` au premier succès après une alerte, et un succès remet le compteur à 0. `probe.build_changed` signale un `buildId` différent du dernier succès connu, ce qui prouve qu'un retour arrière est en ligne.
+    - `parseArgs` : une erreur nomme l'argument fautif.
+  - `probe.mjs` : la boucle. Elle utilise `fetch` et `AbortSignal.timeout`, sans dépendance, un essai à la fois (le suivant part après la fin du précédent).
+    - stdout : `probe.start` puis une ligne `probe.check` par essai (`ok`, `reason`, `status`, `durationMs`, `buildId`, `checks`) ;
+    - stderr : `probe.alert` (précédé d'un bip `\a`), `probe.recovered`, `probe.build_changed` ;
+    - code de sortie 2 si un argument est invalide.
+- Valeurs par défaut : `http://localhost:3000`, 10 s, délai de 3 s (plus long que les 2 s de chaque vérification de `/api/health`, qui peut donc répondre 503 à temps), seuil de 3. Une panne est donc signalée en 30 à 40 s.
+- Angles morts : la sonde ne rend pas la PDP. Elle ne voit ni une erreur de la server action (incident I1), ni une lenteur du rendu (I2), ni une erreur de rendu (I4). Procédure des incidents : `docs/lots/module-18.md`.
+
 ## Cookie panier : `cartCount` → `cart_count` (module 17, lot P3)
 - Renommage par « étendre puis contracter » (plan complet, E3 et E4 compris : `docs/lots/module-17.md`). **État : E2, écriture double.** Les trois lecteurs lisent `cart_count`, sinon `cartCount` (E1). L'action écrit les deux cookies (E2), `cart_count` puis `cartCount`, avec la même valeur et les mêmes attributs (`path=/`, `sameSite=lax`, `httpOnly:false`, cookie de session). Ainsi, un retour à un code d'avant E1, qui ne lit que `cartCount`, garde le bon compte. Prochaine étape, sur papier : E3, puis E4.
 - Nouvelle couche `shared/cart/` : `cookie.ts`, sans `server-only` et sans zod (il est importé par l'îlot client). Il contient les noms (`CART_COOKIE`, `LEGACY_CART_COOKIE`), `readCookieValue` (en-tête `Cookie` ou `document.cookie`), `pickRawCartCookie` (`cart_count` présent l'emporte, même invalide [Utilisateur, 17/12]), `toCartCount` (entier ≥ 0, sinon 0) et `cartCountFromCookies`.
