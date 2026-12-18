@@ -178,6 +178,19 @@
 - Limite : une erreur levée dans le middleware (incident I3) répond 500 avant le rendu, sans passer par `error.tsx`.
 - Tests : `app/fr/produit/error.test.tsx` et `app/global-error.test.tsx` (jsdom). Le second rend le composant dans `document`. La valeur témoin est placée dans le message et dans la pile.
 
+## Sonde locale (module 18, lot O3, 2026-12-18)
+- Nouvelle forme `scripts/probe*.mjs`, un outil lancé à la main (`npm run probe -- --url … --interval … --timeout … --threshold …`, durées en secondes). Il ne fait partie ni de `check` ni de la CI.
+  - `probe-lib.mjs` (pur, avec `probe-lib.d.mts` pour les types et `probe-lib.test.ts`) :
+    - `classify` : succès seulement si la réponse est 200 **et** que le corps a `status: "ok"`. Sinon la raison est `http`, `status`, `timeout` ou `network`. Un 503 garde le `buildId` du corps.
+    - `step` : machine à états. Une seule alerte au N-ième échec consécutif (3 par défaut), `probe.recovered` au premier succès après une alerte, et un succès remet le compteur à 0. `probe.build_changed` signale un `buildId` différent du dernier succès connu, ce qui prouve qu'un retour arrière est en ligne.
+    - `parseArgs` : une erreur nomme l'argument fautif.
+  - `probe.mjs` : la boucle. Elle utilise `fetch` et `AbortSignal.timeout`, sans dépendance, un essai à la fois (le suivant part après la fin du précédent).
+    - stdout : `probe.start` puis une ligne `probe.check` par essai (`ok`, `reason`, `status`, `durationMs`, `buildId`, `checks`) ;
+    - stderr : `probe.alert` (précédé d'un bip `\a`), `probe.recovered`, `probe.build_changed` ;
+    - code de sortie 2 si un argument est invalide.
+- Valeurs par défaut : `http://localhost:3000`, 10 s, délai de 3 s (plus long que les 2 s de chaque vérification de `/api/health`, qui peut donc répondre 503 à temps), seuil de 3. Une panne est donc signalée en 30 à 40 s.
+- Angles morts : la sonde ne rend pas la PDP. Elle ne voit ni une erreur de la server action (incident I1), ni une lenteur du rendu (I2), ni une erreur de rendu (I4). Procédure des incidents : `docs/lots/module-18.md`.
+
 ## Cookie panier : `cartCount` → `cart_count` (module 17, lot P3)
 - Renommage par « étendre puis contracter » (plan complet, E3 et E4 compris : `docs/lots/module-17.md`). **État : E2, écriture double.** Les trois lecteurs lisent `cart_count`, sinon `cartCount` (E1). L'action écrit les deux cookies (E2), `cart_count` puis `cartCount`, avec la même valeur et les mêmes attributs (`path=/`, `sameSite=lax`, `httpOnly:false`, cookie de session). Ainsi, un retour à un code d'avant E1, qui ne lit que `cartCount`, garde le bon compte. Prochaine étape, sur papier : E3, puis E4.
 - Nouvelle couche `shared/cart/` : `cookie.ts`, sans `server-only` et sans zod (il est importé par l'îlot client). Il contient les noms (`CART_COOKIE`, `LEGACY_CART_COOKIE`), `readCookieValue` (en-tête `Cookie` ou `document.cookie`), `pickRawCartCookie` (`cart_count` présent l'emporte, même invalide [Utilisateur, 17/12]), `toCartCount` (entier ≥ 0, sinon 0) et `cartCountFromCookies`.
