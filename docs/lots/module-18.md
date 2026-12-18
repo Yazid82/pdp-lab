@@ -1,0 +1,175 @@
+# Module 18 : observabilité et incident (tout en local, pas de Sentry)
+
+Branche : `module-18-observabilite`. Source : l'état des lieux du 18/12 (logs, erreurs, logger, sonde, incidents).
+Un lot à la fois, avec ton accord avant chacun. On écrit d'abord les tests rouges, puis on s'arrête pour que tu poses
+le verrou, puis on écrit le code.
+
+## Décisions [Utilisateur, 18/12]
+- **D1, lots** :
+  - O1 : logger JSON et traces serveur.
+  - O2 réduit : `app/fr/produit/error.tsx` et `app/global-error.tsx`. **Pas** de Web Vitals ni de `/api/vitals`. Ils restent sur papier : chez Rubix, New Relic Browser s'en charge.
+  - O3 : sonde locale et procédure des incidents.
+- **D2, logger** :
+  - autorisés : le code produit et `authenticated: boolean` ;
+  - interdits, même en local : `customerId`, `error.message`, `error.stack`, en-têtes, cookies.
+- **D3, requestId** : seulement dans les logs, jamais dans un en-tête de réponse (cache public). Le lien entre le visiteur et le log passe par le **digest** qu'affiche `error.tsx`.
+- **D4, incidents** : chacun sur une branche `incident-N`, jamais fusionnée. Aucune variable de panne permanente dans master.
+- **D5, I2** : la lenteur est détectée par `npm run measure` (TTFB). Il n'y a pas de Web Vitals.
+
+## Règles communes
+- Pas de `any`, pas de `@ts-ignore`, pas de nouvelle dépendance.
+- `e2e/`, `docs/specs/` et `playwright.config.ts` ne sont pas modifiés. Les tests existants ne sont pas modifiés : les nouveaux vont dans de nouveaux fichiers.
+- Un test rouge échoue sur son assertion. On crée d'abord un squelette typé qui renvoie une valeur fausse.
+- Chaque test est prouvé : casse volontaire → rouge, annulation → vert, `git diff` propre.
+- Valeur témoin : `TEMOIN-OBS-7f3a`. Elle ne doit **jamais** apparaître dans une ligne de log.
+- Vérification de chaque lot :
+  - par moi : `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` ;
+  - par toi, en série : `npm run e2e`, `npm run e2e:after`, `npm run e2e:tests`, `npm run check`.
+
+---
+
+## Lot O1 : logger JSON et traces serveur
+
+### Fichiers
+- `shared/log/logger.ts` (nouveau, `server-only`) :
+  - types fermés `LogLine`, `EventName`, `Outcome` ;
+  - `formatLogLine(line, now)`, une fonction pure qui applique la liste blanche ;
+  - `log(line)` : stdout, ou stderr si `level: 'error'` ;
+  - `errorName(error)` ;
+  - `getRequestId()`, qui lit l'en-tête de requête avec `headers()`, sans jamais lever d'erreur.
+- `shared/log/requestId.ts` (nouveau, sans `server-only`, car le middleware l'importe) :
+  - `REQUEST_ID_HEADER` ;
+  - `assignRequestId(headers)` ;
+  - `readRequestId(value)`.
+- `shared/log/requestError.ts` (nouveau, `server-only`) : `logRequestError(error, request, context)`, branché sur `onRequestError`.
+- `middleware.ts` : pose `x-request-id`, toujours réécrit, sur la requête et jamais sur la réponse.
+- `features/product/server/actions.ts` : une ligne par appel, avec l'issue et la durée. Le `catch` journalise `errorName`, et la réponse reste `NOT_FOUND` (ACT-4).
+- `instrumentation.ts` : `onRequestError`, côté Node seulement, délègue à `logRequestError`.
+- `app/api/health/route.ts` : une ligne `health.ko` quand la réponse est 503.
+- Tests (nouveaux fichiers) :
+  - `shared/log/logger.test.ts`
+  - `shared/log/requestId.test.ts`
+  - `shared/log/requestError.test.ts`
+  - `shared/log/middleware.test.ts`
+  - `features/product/server/actions.log.test.ts`
+  - `app/api/health/route.log.test.ts`
+- `docs/architecture.md` : nouvelle couche `shared/log/`.
+
+### Forme d'une ligne
+```json
+{"ts":"2026-12-18T10:00:00.000Z","level":"info","event":"action.add_to_cart","requestId":"3f2c…","durationMs":142,"outcome":"ok","code":"G140804400"}
+```
+
+### Critères
+1. **O1-1** : `formatLogLine` renvoie un JSON sur une ligne, avec `ts` (ISO), `level`, `event` et `requestId`, plus les champs facultatifs fournis.
+2. **O1-2** : liste blanche à l'exécution. Une clé hors liste (`message`, `stack`, `customerId`, `headers`, `cookie`), passée par un cast, n'apparaît pas. Un champ autorisé dont la valeur sort de son format (code hors `^[A-Z0-9]{1,32}$`, `errorName` qui n'est pas un identifiant, etc.) est écarté. Le témoin n'apparaît dans aucun de ces cas.
+3. **O1-3** : `log()` écrit une seule ligne terminée par `\n`, sur stdout pour `info` et sur stderr pour `error`.
+4. **O1-4** : `errorName` renvoie le `name` d'une `Error` (ex. `TypeError`). Il renvoie `Error` si le nom n'est pas un identifiant, et `NonError` pour une valeur qui n'est pas une `Error`. Il ne renvoie jamais le message.
+5. **O1-5** : `assignRequestId` pose un UUID dans `x-request-id` et écrase une valeur envoyée par le client. Deux appels donnent deux UUID différents. `readRequestId` accepte un UUID et en génère un nouveau dans tous les autres cas.
+6. **O1-6** : sur la PDP, le middleware transmet au rendu un `x-request-id` UUID, et non la valeur du client. La réponse n'a **pas** d'en-tête `x-request-id` (D3).
+7. **O1-7** : la server action écrit exactement une ligne `action.add_to_cart` par appel :
+   - avec l'issue `ok`, `validation`, `not_found` ou `error` ;
+   - avec `durationMs`, un nombre supérieur ou égal à 0 ;
+   - avec le `requestId` de l'en-tête, ou un UUID généré s'il est absent ;
+   - avec le `code` seulement si l'entrée est valide.
+8. **O1-8** : quand le backend lève `new Error('TEMOIN-OBS-7f3a')`, avec un cookie `customerId` et un cookie `cart_count` qui valent le témoin :
+   - la réponse reste `{ ok: false, error: 'NOT_FOUND' }` ;
+   - une ligne `level: error`, `outcome: error`, `errorName: Error` est écrite ;
+   - aucune sortie ne contient le témoin.
+9. **O1-9** : `logRequestError` écrit une ligne `request.error` sur stderr, avec `routeType`, `routePath`, `digest`, `errorName` et le `requestId` de l'en-tête. Le message, la pile, le cookie et la query du chemin contiennent le témoin, et il n'apparaît pas dans la ligne. `instrumentation.onRequestError` délègue à cette fonction.
+10. **O1-10** : `/api/health` en 503 écrit une ligne `health.ko` (`level: error`) avec `failedChecks` (ex. `["backend"]`), sans le message de l'erreur du backend. En 200, aucune ligne n'est écrite.
+11. **O1-11** : les tests existants restent verts sans modification (`actions.test.ts`, `route.test.ts`, `instrumentation.test.ts`), et `npm run check` est vert.
+
+---
+
+## Lot O2 (réduit) : écrans d'erreur
+
+### Fichiers
+- `app/fr/produit/error.tsx` (nouveau, `'use client'`). Il garde le layout (StoreProvider, Footer) et affiche :
+  - un titre ;
+  - la « Référence : `<digest>` » ;
+  - un bouton « Réessayer » qui appelle `reset`.
+
+  Le texte est en français en dur, comme `not-found.tsx`.
+- `app/global-error.tsx` (nouveau, `'use client'`) : il a ses propres `<html lang="fr">` et `<body>`, et le même contenu.
+- Le contenu commun est un petit composant sans données, placé à côté. Son nom sera choisi au lot.
+- Test composant jsdom (nouveau fichier).
+- `docs/architecture.md`.
+
+### Critères
+1. **O2-1** : `error.tsx` affiche un titre (`h1`), la référence (le digest) quand elle existe, et un bouton « Réessayer » qui appelle `reset`.
+2. **O2-2** : `error.message` et `error.stack` ne sont jamais affichés. Test : erreur dont le message vaut le témoin.
+3. **O2-3** : `global-error.tsx` affiche le même contenu dans son propre document `lang="fr"`.
+4. **O2-4** : accessibilité. Le titre est lisible, le bouton se nomme par son texte et marche au clavier.
+5. **O2-5** : le delta de payload est mesuré par toi (`npm run measure`, anonyme et `C1`) et noté. `npm run check` reste vert (< 128 kB, aucune fuite).
+
+---
+
+## Lot O3 : sonde locale et procédure des incidents
+
+### Fichiers
+- `scripts/probe-lib.mjs` (nouveau, fonctions pures) + `scripts/probe-lib.d.mts` + `scripts/probe-lib.test.ts`.
+- `scripts/probe.mjs` (nouveau) : la boucle, avec `fetch` natif et `AbortSignal.timeout`.
+- `package.json` : script `probe`. C'est toi qui le lances : `npm run probe -- --url http://localhost:3000`.
+
+### Critères
+1. **O3-1** : un essai est un échec si le statut n'est pas 200, si la réponse dépasse 3 s, en cas d'erreur réseau, ou si le corps a `status !== "ok"`.
+2. **O3-2** : machine à états. 2 échecs → aucune alerte ; le 3e échec consécutif → une seule alerte `probe.alert` ; le 4e → aucune nouvelle alerte ; un succès après une alerte → `probe.recovered`, puis le compteur repart à 0.
+3. **O3-3** : un changement de `buildId` entre deux succès produit `probe.build_changed` (preuve qu'un revert est en ligne).
+4. **O3-4** : la sortie est une ligne JSON par essai sur stdout (`probe.check` : statut, durée, `buildId`, `checks`). `probe.alert` et `probe.recovered` vont sur stderr, avec un bip `\a`.
+5. **O3-5** : par défaut, l'intervalle est de 10 s, le délai de 3 s et le seuil de 3. Les trois se règlent en argument.
+
+---
+
+## Procédure des incidents (exercice, après O3)
+Préparation : `npm run build`, `npm start` (port 3000) et, dans un autre terminal, `npm run probe`. Note aussi le
+TTFB de référence avec `npm run measure`.
+Chaque incident se fait sur une branche `incident-N` partie de master, jamais fusionnée (D4).
+
+Temps à noter pour chaque incident : **T0** provocation, **T1** premier signal vu, **T2** décision prise,
+**T3** atténuation lancée, **T4** service rétabli (signal revenu au vert).
+
+### I1 : erreur dans la server action, sur une entrée précise
+- **Provoquer** : commit sur `incident-1`, dans le `try` de `addToCart` : `if (qty === 13) throw new Error('TEMOIN-OBS-7f3a')`. Ensuite build, redémarrage, et ajout de 13 au panier sur une PDP.
+- **Signal** : dans les logs, `{"event":"action.add_to_cart","outcome":"error","errorName":"Error","level":"error"}`, sans le témoin. La sonde **reste verte**, et c'est l'angle mort à retenir. Le visiteur voit « produit introuvable » (ticket PO T3).
+- **Atténuer** : revert (`git revert` du commit + build + redémarrage, D5 du module 17, niveau 3).
+
+| T0 | T1 | T2 | T3 | T4 | Détection (T1−T0) | Retour (T4−T3) |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+### I2 : lenteur de 3 s
+- **Provoquer** : commit sur `incident-2`. `freeShippingLabels` devient async et attend `await new Promise(r => setTimeout(r, 3000))` quand l'interrupteur est activé. `page.tsx` l'attend avant le rendu. Ensuite build et redémarrage.
+- **Signal** : `npm run measure` montre un TTFB supérieur ou égal à la référence + 3 000 ms (D5). La sonde **ne le voit pas** : la santé ne rend pas la PDP.
+- **Atténuer** : interrupteur, `FREE_SHIPPING_ENABLED=false` + redémarrage, sans build (module 17, niveau 1). Le TTFB revient à la référence, et le message de livraison disparaît (écart connu D3 du module 17).
+
+| T0 | T1 | T2 | T3 | T4 | Détection (T1−T0) | Retour (T4−T3) |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+### I3 : version cassée
+- **Provoquer** : commit « refactor » sur `incident-3`. `toProductView` (`features/product/server/product.ts`) lève pour chaque produit. Ensuite build et redémarrage.
+- **Signal** :
+  - la sonde voit `/api/health` en 503 avec `checks.backend: "ko"`, puis lance `probe.alert` après 3 essais (30 à 40 s) ;
+  - les logs montrent `health.ko` et `request.error` avec `routeType: "middleware"` ;
+  - toutes les PDP répondent 500.
+- **Atténuer** : revert + build + redémarrage. La sonde affiche ensuite `probe.build_changed`, puis `probe.recovered`.
+
+| T0 | T1 | T2 | T3 | T4 | Détection (T1−T0) | Retour (T4−T3) |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+Bilan attendu : un signal principal différent par incident (I1 les logs, I2 `measure`, I3 la sonde), chacun avec son angle mort.
+
+---
+
+## Tickets (hors module)
+- **T1** : retirer `userIp` (et `userAgent`) des props de `pages/_app.tsx`, donc de `__NEXT_DATA__` de l'accueil.
+- **T2** : étendre `measure:gate` à l'accueil. Le garde-fou `HTML_LEAKS` ne mesure que la PDP : il ne voit pas T1 aujourd'hui.
+- **T3 (PO)** : « produit introuvable » s'affiche pour une panne serveur, ce qui est trompeur. La réponse `NOT_FOUND` sans détail ne change pas dans ce module.
+- **T4** : Web Vitals (sur papier, D1). Chez Rubix, New Relic Browser s'en charge.
+
+## Doutes
+- `error.tsx` n'est déclenché par aucun des trois incidents : I3 casse dans le middleware, avant le rendu. Il est couvert par le test composant d'O2. Un essai manuel (une exception dans `Description` sur une branche jetable) est possible si tu le veux.
+- [Hypothèse] Une erreur levée dans un Suspense (prix, recommandations) répond en 200 : une sonde qui regarde le statut HTTP ne la voit pas. `onRequestError` (O1) doit quand même la journaliser, à vérifier pendant l'exercice.
+- La server action ne lit pas `customerId` (D9 du module 15). `authenticated` n'est donc **pas** journalisé par l'action en O1. Le champ existe dans le logger pour un usage futur.
