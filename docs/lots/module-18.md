@@ -86,25 +86,24 @@ le verrou, puis on écrit le code.
 ## Lot O2 (réduit) : écrans d'erreur
 
 ### Fichiers
-- `app/fr/produit/error.tsx` (nouveau, `'use client'`). Il garde le layout (StoreProvider, Footer) et affiche :
-  - un titre ;
-  - la « Référence : `<digest>` » ;
-  - un bouton « Réessayer » qui appelle `reset`.
-
-  Le texte est en français en dur, comme `not-found.tsx`.
-- `app/global-error.tsx` (nouveau, `'use client'`) : il a ses propres `<html lang="fr">` et `<body>`, et le même contenu.
-- Le contenu commun est un petit composant sans données, placé à côté. Son nom sera choisi au lot.
-- Test composant jsdom (nouveau fichier).
+- `shared/ui/ErrorScreen.tsx` (nouveau, sans `'use client'`, car il n'est importé que par les deux îlots). Props : `digest?`, `onRetry`. **Il ne reçoit jamais l'erreur**, donc son message ne peut pas s'afficher. Contenu :
+  - une zone `role="alert"` ;
+  - le titre `h1` « Une erreur est survenue » ;
+  - un texte générique ;
+  - « Référence : `<digest>` » quand le digest existe ;
+  - un bouton `type="button"` « Réessayer ».
+- `app/fr/produit/error.tsx` (nouveau, `'use client'`) : il garde le layout (StoreProvider, Footer) et passe seulement `error.digest` et `reset` à l'écran.
+- `app/global-error.tsx` (nouveau, `'use client'`) : il a ses propres `<html lang="fr">`, `<title>` et `<body>`, avec le même écran.
+- Tests composant jsdom (nouveaux fichiers) : `app/fr/produit/error.test.tsx` et `app/global-error.test.tsx`. Celui-ci rend le composant dans `document`.
 - `docs/architecture.md`.
 
 ### Critères
-1. **O2-1** : `error.tsx` affiche un titre (`h1`), la référence (le digest) quand elle existe, et un bouton « Réessayer » qui appelle `reset`.
-2. **O2-2** : `error.message` et `error.stack` ne sont jamais affichés. Test : erreur dont le message vaut le témoin.
-3. **O2-3** : `global-error.tsx` affiche le même contenu dans son propre document `lang="fr"`.
-4. **O2-4** : accessibilité. Le titre est lisible, le bouton se nomme par son texte et marche au clavier.
-5. **O2-5** : le delta de payload est mesuré par toi (`npm run measure`, anonyme et `C1`) et noté. `npm run check` reste vert (< 128 kB, aucune fuite).
-
----
+1. **O2-1** : `error.tsx` affiche le titre `h1` « Une erreur est survenue », « Référence : `<digest>` » quand le digest existe (et rien sans digest), et un bouton « Réessayer » qui appelle `reset` une fois.
+2. **O2-2** : `error.message` et `error.stack` ne sont jamais affichés, ni dans le texte ni dans un attribut (valeur témoin dans le message et dans la pile).
+3. **O2-3** : `global-error.tsx` applique les mêmes règles (titre, référence, alerte, « Réessayer », pas de valeur témoin) dans son propre document `<html lang="fr">` + `<body>`.
+4. **O2-4** : accessibilité. Le message est annoncé (`role="alert"`, qui contient le titre). Le bouton a un nom accessible (« Réessayer »), il est de `type="button"` et marche au clavier (Entrée).
+5. **O2-5** : `npm run check` reste vert (payload < 128 kB, aucune fuite). Tu mesures le delta de payload (`npm run measure`, anonyme et `C1`) et tu le notes ici.
+6. **O2-6 (essai réel, pendant l'exercice)** : une vraie erreur de rendu affiche cet écran avec un digest, et la ligne `request.error` du terminal porte le même `digest`.
 
 ## Lot O3 : sonde locale et procédure des incidents
 
@@ -172,6 +171,6 @@ Bilan attendu : un signal principal différent par incident (I1 les logs, I2 `me
 - **T4** : Web Vitals (sur papier, D1). Chez Rubix, New Relic Browser s'en charge.
 
 ## Doutes
-- `error.tsx` n'est déclenché par aucun des trois incidents : I3 casse dans le middleware, avant le rendu. Il est couvert par le test composant d'O2. Un essai manuel (une exception dans `Description` sur une branche jetable) est possible si tu le veux.
+- **O2-6 et I3** : I3, tel qu'il est écrit, casse `toProductView`. Or le middleware appelle `getProduct` **avant** le rendu : la PDP répond donc 500 depuis le middleware, sans passer par `error.tsx`. Pour l'essai réel d'O2-6, il faut une erreur dans le rendu de la page (par exemple une exception dans `Description`). Ce peut être une variante d'I3 ou une branche jetable, à décider.
 - [Hypothèse] Une erreur levée dans un Suspense (prix, recommandations) répond en 200 : une sonde qui regarde le statut HTTP ne la voit pas. `onRequestError` (O1) doit quand même la journaliser, à vérifier pendant l'exercice.
 - La server action ne lit pas `customerId` (D9 du module 15). `authenticated` est retiré du logger (D2 modifiée) : il reviendra avec un critère qui l'exige.
