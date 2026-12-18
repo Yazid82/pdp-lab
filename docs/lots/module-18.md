@@ -159,6 +159,16 @@ Temps à noter pour chaque incident : **T0** provocation, **T1** premier signal 
 |---|---|---|---|---|---|---|
 | | | | | | | |
 
+#### Post-mortem I1 [Utilisateur, 18/12]
+| | |
+|---|---|
+| **Incident** | I1 : erreur dans l'ajout au panier (`qty = 13`). |
+| **Impact** | Le visiteur lit « Ce produit ne peut pas être ajouté au panier. » sous le bouton (zone `aria-live`). Le compteur du panier ne change pas et aucun `add_to_cart` n'est poussé dans le dataLayer. Seule la quantité 13 est touchée ; les autres ajouts marchent. Le message accuse le produit alors que la panne vient du serveur (ticket T3). [Code : `actions.ts` répond `NOT_FOUND`, `AddToCart.tsx` affiche `labels.notFound` = `cart.error.notFound`.] |
+| **Cause racine** | Une exception dans la server action `addToCart`. |
+| **Détection** | Une ligne `{"level":"error","event":"action.add_to_cart","outcome":"error","code":"G140804400","errorName":"Error"}` dans `tmp/serveur.log` (10:03:18 UTC), et aucune ligne JSON ne contient la valeur témoin (`grep -c` = 0). La sonde ne la voit pas. |
+| **Pourquoi pas vu plus tôt** | Aucun test sur cette valeur ; la sonde ne couvre pas l'ajout au panier. |
+| **Action** | Alerte sur le taux d'`outcome: "error"` de `action.add_to_cart` (New Relic chez Rubix). |
+
 ### I2 : lenteur de 3 s
 - **Provoquer** : commit sur `incident-2`. `freeShippingLabels` devient async et attend `await new Promise(r => setTimeout(r, 3000))` quand l'interrupteur est activé. `page.tsx` l'attend avant le rendu. Ensuite build et redémarrage.
 - **Signal** : `npm run measure` montre un TTFB supérieur ou égal à la référence + 3 000 ms (D5). La sonde **ne le voit pas** : la santé ne rend pas la PDP.
