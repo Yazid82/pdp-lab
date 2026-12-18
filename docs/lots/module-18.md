@@ -145,7 +145,7 @@ le verrou, puis on écrit le code.
 ## Procédure des incidents (exercice, après O3)
 Préparation : `npm run build`, `npm start` (port 3000) et, dans un autre terminal, `npm run probe`. Note aussi le
 TTFB de référence avec `npm run measure`.
-Chaque incident se fait sur une branche `incident-N` partie de master, jamais fusionnée (D4).
+Chaque incident se fait sur une branche `incident-N` partie de `module-18-observabilite` (master n’a encore ni le logger, ni la sonde, ni `error.tsx`), jamais fusionnée (D4).
 
 Temps à noter pour chaque incident : **T0** provocation, **T1** premier signal vu, **T2** décision prise,
 **T3** atténuation lancée, **T4** service rétabli (signal revenu au vert).
