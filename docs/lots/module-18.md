@@ -103,7 +103,7 @@ le verrou, puis on écrit le code.
 3. **O2-3** : `global-error.tsx` applique les mêmes règles (titre, référence, alerte, « Réessayer », pas de valeur témoin) dans son propre document `<html lang="fr">` + `<body>`.
 4. **O2-4** : accessibilité. Le message est annoncé (`role="alert"`, qui contient le titre). Le bouton a un nom accessible (« Réessayer »), il est de `type="button"` et marche au clavier (Entrée).
 5. **O2-5** : `npm run check` reste vert (payload < 128 kB, aucune fuite). Tu mesures le delta de payload (`npm run measure`, anonyme et `C1`) et tu le notes ici.
-6. **O2-6 (essai réel, pendant l'exercice)** : une vraie erreur de rendu affiche cet écran avec un digest, et la ligne `request.error` du terminal porte le même `digest`.
+6. **O2-6 (essai réel, incident I4, avec npm start)** : une vraie erreur de rendu affiche cet écran avec un digest, et la ligne `request.error` du terminal porte le même `digest`.
 
 ## Lot O3 : sonde locale et procédure des incidents
 
@@ -159,7 +159,20 @@ Temps à noter pour chaque incident : **T0** provocation, **T1** premier signal 
 |---|---|---|---|---|---|---|
 | | | | | | | |
 
-Bilan attendu : un signal principal différent par incident (I1 les logs, I2 `measure`, I3 la sonde), chacun avec son angle mort.
+### I4 : erreur dans le rendu de la page (essai réel d'O2-6) [Utilisateur, 18/12]
+- **Provoquer** : branche jetable `incident-4`. Ajouter `throw new Error('TEMOIN-OBS-7f3a')` dans le rendu de `features/product/components/Description.tsx`, puis `npm run build` et `npm start`. **Pas en dev** : `next dev` affiche le message et la pile dans son overlay. Ouvrir ensuite une PDP.
+- **Signal** :
+  - le visiteur voit l'écran « Une erreur est survenue », avec « Référence : `<digest>` », et pas la valeur témoin ;
+  - le terminal montre une ligne `request.error` (`routeType: "render"`, `routePath: "/fr/produit/[slug]/[code]"`) qui porte **le même** `digest`, sans la valeur témoin.
+  - La sonde **reste verte** : la santé ne rend pas la PDP.
+  - [Hypothèse] `Description` est hors Suspense, avant le premier flush, donc la réponse devrait être un 500. À noter.
+- **Atténuer** : supprimer la branche jetable (rien n'est fusionné), puis reconstruire et redémarrer depuis la branche du module.
+
+| T0 | T1 | Digest à l'écran | Digest dans `request.error` | Identiques ? | Statut HTTP | Témoin absent ? |
+|---|---|---|---|---|---|---|
+| | | | | | | |
+
+Bilan attendu : un signal principal différent par incident (I1 les logs, I2 `measure`, I3 la sonde), chacun avec son angle mort. I4 vérifie le lien entre le visiteur et le log, par le digest.
 
 ---
 
@@ -168,9 +181,10 @@ Bilan attendu : un signal principal différent par incident (I1 les logs, I2 `me
 - **T2** : étendre `measure:gate` à l'accueil. Le garde-fou `HTML_LEAKS` ne mesure que la PDP : il ne voit pas T1 aujourd'hui.
 - **T3 (PO)** : « produit introuvable » s'affiche pour une panne serveur, ce qui est trompeur. La réponse `NOT_FOUND` sans détail ne change pas dans ce module.
 - **T5** : rendre le logger silencieux dans les tests qui ne le vérifient pas (`actions.test.ts`, `route.test.ts`…). Aujourd'hui, ils écrivent des lignes JSON dans la sortie de vitest.
+- **T6** : traduire les textes de l'écran d'erreur (`shared/ui/ErrorScreen.tsx`). Le site est multilingue chez Rubix, mais l'îlot client n'a pas accès à `getT` : il faudra passer les libellés par une autre voie.
 - **T4** : Web Vitals (sur papier, D1). Chez Rubix, New Relic Browser s'en charge.
 
 ## Doutes
-- **O2-6 et I3** : I3, tel qu'il est écrit, casse `toProductView`. Or le middleware appelle `getProduct` **avant** le rendu : la PDP répond donc 500 depuis le middleware, sans passer par `error.tsx`. Pour l'essai réel d'O2-6, il faut une erreur dans le rendu de la page (par exemple une exception dans `Description`). Ce peut être une variante d'I3 ou une branche jetable, à décider.
+- **O2-6** : il est vérifié par I4 et non par I3 [Utilisateur, 18/12]. I3 casse dans le middleware, avant le rendu, donc `error.tsx` n'est pas atteint. I3 reste tel quel.
 - [Hypothèse] Une erreur levée dans un Suspense (prix, recommandations) répond en 200 : une sonde qui regarde le statut HTTP ne la voit pas. `onRequestError` (O1) doit quand même la journaliser, à vérifier pendant l'exercice.
 - La server action ne lit pas `customerId` (D9 du module 15). `authenticated` est retiré du logger (D2 modifiée) : il reviendra avec un critère qui l'exige.

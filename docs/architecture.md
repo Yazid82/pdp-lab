@@ -168,6 +168,16 @@
 - `shared/health/health.ts` exporte `CHECK_NAMES`, utilisé par le type `CheckName`, par la liste blanche du logger et par la route.
 - Tests (valeur témoin `TEMOIN-OBS-7f3a`, qui ne doit apparaître dans aucune sortie) : `shared/log/*.test.ts`, `features/product/server/actions.log.test.ts` et `app/api/health/route.log.test.ts`. Ils espionnent `process.stdout.write` et `process.stderr.write`. Les tests existants n'ont pas été modifiés : ils écrivent désormais des lignes JSON dans la sortie de vitest.
 
+## Écrans d'erreur (module 18, lot O2, 2026-12-18)
+- Nouvelles formes : `app/fr/produit/error.tsx` (frontière d'erreur du segment PDP, qui garde le layout : StoreProvider, Footer) et `app/global-error.tsx` (erreur du layout racine, avec ses propres `<html lang="fr">`, `<title>` et `<body>`). Les deux sont des îlots `'use client'`, comme Next l'exige.
+- `shared/ui/ErrorScreen.tsx` : l'écran commun, sans `'use client'`, car il n'est importé que par ces deux îlots.
+  - Props : `digest?` et `onRetry` seulement. **L'erreur n'est jamais transmise**, donc `error.message` et la pile ne peuvent pas s'afficher (D2).
+  - Contenu : une zone `role="alert"` (titre `h1` « Une erreur est survenue », texte générique, « Référence : `<digest>` » si le digest existe) et un bouton `type="button"` « Réessayer » qui appelle `reset`.
+- Le digest relie l'écran du visiteur et la ligne `request.error` du serveur (`shared/log/requestError.ts`). L'essai réel se fait pendant l'incident I4, avec `npm start` : en dev, Next affiche le message.
+- Textes en français écrits en dur, comme `not-found.tsx` : l'îlot client n'a pas `getT` (ticket T6).
+- Limite : une erreur levée dans le middleware (incident I3) répond 500 avant le rendu, sans passer par `error.tsx`.
+- Tests : `app/fr/produit/error.test.tsx` et `app/global-error.test.tsx` (jsdom). Le second rend le composant dans `document`. La valeur témoin est placée dans le message et dans la pile.
+
 ## Cookie panier : `cartCount` → `cart_count` (module 17, lot P3)
 - Renommage par « étendre puis contracter » (plan complet, E3 et E4 compris : `docs/lots/module-17.md`). **État : E2, écriture double.** Les trois lecteurs lisent `cart_count`, sinon `cartCount` (E1). L'action écrit les deux cookies (E2), `cart_count` puis `cartCount`, avec la même valeur et les mêmes attributs (`path=/`, `sameSite=lax`, `httpOnly:false`, cookie de session). Ainsi, un retour à un code d'avant E1, qui ne lit que `cartCount`, garde le bon compte. Prochaine étape, sur papier : E3, puis E4.
 - Nouvelle couche `shared/cart/` : `cookie.ts`, sans `server-only` et sans zod (il est importé par l'îlot client). Il contient les noms (`CART_COOKIE`, `LEGACY_CART_COOKIE`), `readCookieValue` (en-tête `Cookie` ou `document.cookie`), `pickRawCartCookie` (`cart_count` présent l'emporte, même invalide [Utilisateur, 17/12]), `toCartCount` (entier ≥ 0, sinon 0) et `cartCountFromCookies`.
