@@ -37,7 +37,6 @@ describe('formatLogLine', () => {
         durationMs: 142,
         outcome: 'ok',
         code: 'G140804400',
-        authenticated: false,
       },
       NOW,
     );
@@ -50,7 +49,6 @@ describe('formatLogLine', () => {
       durationMs: 142,
       outcome: 'ok',
       code: 'G140804400',
-      authenticated: false,
     });
   });
 
@@ -85,6 +83,7 @@ describe('formatLogLine', () => {
       message: TEMOIN,
       stack: `Error: ${TEMOIN}\n    at x`,
       customerId: TEMOIN,
+      authenticated: true, // champ retiré (D2 modifiée) : refusé même bien formé
       headers: { cookie: `customerId=${TEMOIN}` },
       cookie: TEMOIN,
       product: { name: TEMOIN, basePrice: 12.5 },
@@ -108,7 +107,8 @@ describe('formatLogLine', () => {
         failedChecks: [TEMOIN] as unknown as LogLine['failedChecks'],
         outcome: TEMOIN as unknown as LogLine['outcome'],
         routeType: TEMOIN as unknown as LogLine['routeType'],
-        authenticated: TEMOIN as unknown as boolean,
+        // Champ interdit glissé par un cast, avec la valeur témoin.
+        ...({ email: TEMOIN } as unknown as Partial<LogLine>),
       },
       NOW,
     );

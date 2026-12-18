@@ -7,7 +7,7 @@ import { readRequestId, REQUEST_ID_HEADER } from './requestId';
 // Logger JSON minimal (module 18, O1). Règle : des identifiants, jamais de contenu (D2). Le type est
 // fermé et formatLogLine applique une liste blanche à l'exécution (protège d'un cast) : une clé
 // inconnue est ignorée, un champ mal formé est écarté. Interdits : customerId, error.message,
-// error.stack, en-têtes, cookies.
+// error.stack, en-têtes, cookies, et tout champ qu'aucun critère n'exige (`authenticated` : D2 modifiée).
 
 const LEVELS = ['info', 'error'] as const;
 const EVENTS = ['action.add_to_cart', 'request.error', 'health.ko'] as const;
@@ -28,7 +28,6 @@ export type LogLine = {
   outcome?: Outcome;
   /** Code produit (identifiant public). */
   code?: string;
-  authenticated?: boolean;
   routeType?: RouteType;
   /** Gabarit de route de Next (ex. `/fr/produit/[slug]/[code]`), jamais l'URL demandée. */
   routePath?: string;
@@ -44,7 +43,6 @@ const OPTIONAL_FIELDS: Record<OptionalField, z.ZodType> = {
   durationMs: z.number().finite().nonnegative(),
   outcome: z.enum(OUTCOMES),
   code: z.string().regex(/^[A-Z0-9]{1,32}$/),
-  authenticated: z.boolean(),
   routeType: z.enum(ROUTE_TYPES),
   // Un gabarit de route : ni query (`?`), ni fragment, ni espace.
   routePath: z.string().regex(/^\/[A-Za-z0-9_\-./[\]]{0,200}$/),

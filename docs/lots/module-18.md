@@ -10,7 +10,8 @@ le verrou, puis on écrit le code.
   - O2 réduit : `app/fr/produit/error.tsx` et `app/global-error.tsx`. **Pas** de Web Vitals ni de `/api/vitals`. Ils restent sur papier : chez Rubix, New Relic Browser s'en charge.
   - O3 : sonde locale et procédure des incidents.
 - **D2, logger** :
-  - autorisés : le code produit et `authenticated: boolean` ;
+  - autorisé : le code produit ;
+  - **modifiée [Utilisateur, 18/12]** : `authenticated` n'est pas autorisé tant qu'aucun critère ne l'exige. Il est retiré de `LogLine` et de la liste blanche, et O1-2 vérifie qu'il est refusé ;
   - interdits, même en local : `customerId`, `error.message`, `error.stack`, en-têtes, cookies.
 - **D3, requestId** : seulement dans les logs, jamais dans un en-tête de réponse (cache public). Le lien entre le visiteur et le log passe par le **digest** qu'affiche `error.tsx`.
 - **D4, incidents** : chacun sur une branche `incident-N`, jamais fusionnée. Aucune variable de panne permanente dans master.
@@ -167,9 +168,10 @@ Bilan attendu : un signal principal différent par incident (I1 les logs, I2 `me
 - **T1** : retirer `userIp` (et `userAgent`) des props de `pages/_app.tsx`, donc de `__NEXT_DATA__` de l'accueil.
 - **T2** : étendre `measure:gate` à l'accueil. Le garde-fou `HTML_LEAKS` ne mesure que la PDP : il ne voit pas T1 aujourd'hui.
 - **T3 (PO)** : « produit introuvable » s'affiche pour une panne serveur, ce qui est trompeur. La réponse `NOT_FOUND` sans détail ne change pas dans ce module.
+- **T5** : rendre le logger silencieux dans les tests qui ne le vérifient pas (`actions.test.ts`, `route.test.ts`…). Aujourd'hui, ils écrivent des lignes JSON dans la sortie de vitest.
 - **T4** : Web Vitals (sur papier, D1). Chez Rubix, New Relic Browser s'en charge.
 
 ## Doutes
 - `error.tsx` n'est déclenché par aucun des trois incidents : I3 casse dans le middleware, avant le rendu. Il est couvert par le test composant d'O2. Un essai manuel (une exception dans `Description` sur une branche jetable) est possible si tu le veux.
 - [Hypothèse] Une erreur levée dans un Suspense (prix, recommandations) répond en 200 : une sonde qui regarde le statut HTTP ne la voit pas. `onRequestError` (O1) doit quand même la journaliser, à vérifier pendant l'exercice.
-- La server action ne lit pas `customerId` (D9 du module 15). `authenticated` n'est donc **pas** journalisé par l'action en O1. Le champ existe dans le logger pour un usage futur.
+- La server action ne lit pas `customerId` (D9 du module 15). `authenticated` est retiré du logger (D2 modifiée) : il reviendra avec un critère qui l'exige.
