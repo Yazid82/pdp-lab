@@ -103,6 +103,12 @@ le verrou, puis on écrit le code.
 3. **O2-3** : `global-error.tsx` applique les mêmes règles (titre, référence, alerte, « Réessayer », pas de valeur témoin) dans son propre document `<html lang="fr">` + `<body>`.
 4. **O2-4** : accessibilité. Le message est annoncé (`role="alert"`, qui contient le titre). Le bouton a un nom accessible (« Réessayer »), il est de `type="button"` et marche au clavier (Entrée).
 5. **O2-5** : `npm run check` reste vert (payload < 128 kB, aucune fuite). Tu mesures le delta de payload (`npm run measure`, anonyme et `C1`) et tu le notes ici.
+   **Mesuré [Utilisateur, 18/12]** :
+   - payload anonyme : 33,5 → 33,6 Ko ;
+   - payload `C1` : 33,6 → 33,7 Ko ;
+   - soit **+0,1 Ko** (la référence client de `error.tsx`) ;
+   - Cache-Control inchangé (`public` pour l'anonyme, `private, no-store` pour `C1`) ;
+   - aucune fuite. `check`, `e2e`, `e2e:after` et `e2e:tests` sont verts.
 6. **O2-6 (essai réel, incident I4, avec npm start)** : une vraie erreur de rendu affiche cet écran avec un digest, et la ligne `request.error` du terminal porte le même `digest`.
 
 ## Lot O3 : sonde locale et procédure des incidents
