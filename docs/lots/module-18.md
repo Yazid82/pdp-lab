@@ -114,16 +114,31 @@ le verrou, puis on écrit le code.
 ## Lot O3 : sonde locale et procédure des incidents
 
 ### Fichiers
-- `scripts/probe-lib.mjs` (nouveau, fonctions pures) + `scripts/probe-lib.d.mts` + `scripts/probe-lib.test.ts`.
-- `scripts/probe.mjs` (nouveau) : la boucle, avec `fetch` natif et `AbortSignal.timeout`.
+- `scripts/probe-lib.mjs` (nouveau, fonctions pures) + `scripts/probe-lib.d.mts` (types pour les tests) + `scripts/probe-lib.test.ts` :
+  - `PROBE_DEFAULTS` ;
+  - `classify(raw)` : essai brut → `{ ok, reason, buildId }`, avec `reason` parmi `ok | http | timeout | network | status` ;
+  - `initialState()` ;
+  - `step(state, check, threshold)` → `{ state, events }` ;
+  - `parseArgs(argv)`.
+- `scripts/probe.mjs` (nouveau) : la boucle. Elle utilise `fetch` natif et `AbortSignal.timeout`, sans dépendance, et n'a pas de test unitaire (que des entrées et sorties).
 - `package.json` : script `probe`. C'est toi qui le lances : `npm run probe -- --url http://localhost:3000`.
+- `docs/architecture.md`.
 
 ### Critères
-1. **O3-1** : un essai est un échec si le statut n'est pas 200, si la réponse dépasse 3 s, en cas d'erreur réseau, ou si le corps a `status !== "ok"`.
-2. **O3-2** : machine à états. 2 échecs → aucune alerte ; le 3e échec consécutif → une seule alerte `probe.alert` ; le 4e → aucune nouvelle alerte ; un succès après une alerte → `probe.recovered`, puis le compteur repart à 0.
-3. **O3-3** : un changement de `buildId` entre deux succès produit `probe.build_changed` (preuve qu'un revert est en ligne).
-4. **O3-4** : la sortie est une ligne JSON par essai sur stdout (`probe.check` : statut, durée, `buildId`, `checks`). `probe.alert` et `probe.recovered` vont sur stderr, avec un bip `\a`.
-5. **O3-5** : par défaut, l'intervalle est de 10 s, le délai de 3 s et le seuil de 3. Les trois se règlent en argument.
+1. **O3-1** : un essai est un succès si le statut est 200 **et** que le corps a `status: "ok"`. Sinon c'est un échec, avec sa raison :
+   - `http` : statut différent de 200 (le `buildId` du corps est gardé) ;
+   - `status` : statut 200, mais corps illisible ou `status` différent de `"ok"` ;
+   - `timeout` : délai dépassé ;
+   - `network` : erreur réseau.
+2. **O3-2** : machine à états. L'état initial est `{ failures: 0, alerted: false, buildId: null }`. Ensuite :
+   - 2 échecs → aucune alerte ;
+   - 3e échec consécutif → **une** alerte `probe.alert` (avec `failures`) ;
+   - 4e échec → pas de nouvelle alerte ;
+   - un succès après une alerte → `probe.recovered`, et le compteur revient à 0 ;
+   - un succès avant le seuil remet le compteur à 0, sans `probe.recovered`.
+3. **O3-3** : un `buildId` différent du dernier succès produit `probe.build_changed { from, to }`. Il n'y a pas d'événement au premier succès, et un échec ne change pas le `buildId` retenu. Un retour arrière (I3) donne `probe.recovered` **et** `probe.build_changed` sur le même essai.
+4. **O3-4** : la sortie est une ligne JSON par essai sur stdout (`probe.check` : `ts`, `ok`, `reason`, statut, `durationMs`, `buildId`, `checks`). `probe.alert`, `probe.recovered` et `probe.build_changed` vont sur stderr, avec un bip `\a` pour l'alerte. Ce critère est vérifié à la main pendant l'exercice.
+5. **O3-5** : par défaut, l'URL est `http://localhost:3000`, l'intervalle de 10 s, le délai de 3 s et le seuil de 3. On les change avec `--url`, `--interval` (en secondes), `--timeout` (en secondes) et `--threshold`. Une valeur invalide ou un argument inconnu lève une erreur qui nomme l'argument.
 
 ---
 
