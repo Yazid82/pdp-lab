@@ -6,7 +6,9 @@ import { z } from 'zod';
 // message d'erreur, ni pile, ni donnée interne (P2-3).
 
 export type Probe = 'live' | 'ready';
-export type CheckName = 'backend' | 'translations' | 'catalog';
+/** Noms des vérifications de disponibilité (aussi liste blanche du logger, module 18). */
+export const CHECK_NAMES = ['backend', 'translations', 'catalog'] as const;
+export type CheckName = (typeof CHECK_NAMES)[number];
 export type CheckStatus = 'ok' | 'ko';
 
 /** Corps de la réponse : aucun message d'erreur, aucune pile, aucune donnée interne (P2-3). */
